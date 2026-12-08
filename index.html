@@ -194,12 +194,18 @@
         noFormsDesc: "There are currently no forms assigned to your account or roles.",
         statusOpen: "Open",
         statusClosed: "Closed",
+        expiredBadge: "Expired",
+        expiresBadge: "Expires",
+        formFullBadge: "Full",
         passwordProtected: "Password",
         submittedBadge: "Submitted",
         questionsCount: "questions",
         openForm: "Open Form",
         formClosedMsg: "This form is currently closed.",
+        formExpiredMsg: "This form has expired and is no longer accepting responses.",
+        formFullMsg: "This form has reached its maximum total response limit.",
         alreadySubmittedMsg: "You have already submitted a response to this form.",
+        limitReachedMsg: "You have reached the maximum number of responses allowed for this form.",
         unlockFormTitle: "Password Required",
         unlockFormDesc: "Enter the password to access this form.",
         unlockBtn: "Unlock Form",
@@ -255,7 +261,16 @@
         formDescLabel: "Description",
         accentColorLabel: "Accent Color",
         formStatusLabel: "Form Status",
-        allowMultipleLabel: "Allow Multiple Submissions",
+        allowMultipleLabel: "Allow Multiple / Second Responses",
+        maxResponsesPerUserLabel: "Max Responses Per User (Optional)",
+        unlimitedPlaceholder: "Unlimited (e.g. 2 for 2nd response)",
+        maxTotalResponsesLabel: "Max Total Responses (Optional)",
+        maxTotalPlaceholder: "Unlimited",
+        expiresAtLabel: "Expiration Date & Time (Optional)",
+        clearDate: "Clear",
+        shuffleQuestionsLabel: "Shuffle Question Order",
+        confirmationMessageLabel: "Custom Confirmation Message (Optional)",
+        confirmationMessagePlaceholder: "Thank you! Your response has been recorded.",
         formPasswordLabel: "Form Password (Optional)",
         formPasswordPlaceholder: "Leave empty for no password",
         allowedRolesLabel: "Restrict to Roles (Optional)",
@@ -302,6 +317,9 @@
         openRoleBadge: "Open",
         // Users & Bans
         searchUsers: "Search users by name or email...",
+        editName: "Edit Name",
+        editUserNameTitle: "Edit User Name",
+        userNameUpdated: "User name updated.",
         manageRoles: "Roles",
         banUser: "Ban",
         unbanUser: "Unban",
@@ -347,12 +365,18 @@
         noFormsDesc: "目前沒有分配給您或您所屬身分組的表單。",
         statusOpen: "開放中",
         statusClosed: "已關閉",
+        expiredBadge: "已過期",
+        expiresBadge: "截止於",
+        formFullBadge: "已額滿",
         passwordProtected: "需密碼",
         submittedBadge: "已提交",
         questionsCount: "題",
         openForm: "開啟表單",
         formClosedMsg: "此表單目前已關閉。",
+        formExpiredMsg: "此表單已過期截止，無法再提交回覆。",
+        formFullMsg: "此表單已達到總回覆人數上限。",
         alreadySubmittedMsg: "您已經提交過此表單。",
+        limitReachedMsg: "您已達到此表單的個人提交次數上限。",
         unlockFormTitle: "需要表單密碼",
         unlockFormDesc: "請輸入密碼以解鎖並檢視此表單。",
         unlockBtn: "解鎖表單",
@@ -401,7 +425,16 @@
         formDescLabel: "表單說明",
         accentColorLabel: "主題強調色",
         formStatusLabel: "表單狀態",
-        allowMultipleLabel: "允許重複提交",
+        allowMultipleLabel: "允許重複 / 第二次提交",
+        maxResponsesPerUserLabel: "每人最多提交次數（選填）",
+        unlimitedPlaceholder: "無限制（例如填 2 代表可填第二次）",
+        maxTotalResponsesLabel: "表單總回覆人數上限（選填）",
+        maxTotalPlaceholder: "無限制",
+        expiresAtLabel: "表單過期截止時間（選填）",
+        clearDate: "清除",
+        shuffleQuestionsLabel: "隨機排列題目順序",
+        confirmationMessageLabel: "自訂提交成功訊息（選填）",
+        confirmationMessagePlaceholder: "感謝填寫！您的回覆已安全儲存。",
         formPasswordLabel: "表單密碼（選填）",
         formPasswordPlaceholder: "留空則不設密碼",
         allowedRolesLabel: "限制可檢視身分組（選填）",
@@ -444,6 +477,9 @@
         protectedBadge: "需密碼驗證",
         openRoleBadge: "自由領取",
         searchUsers: "搜尋使用者姓名或信箱...",
+        editName: "改名",
+        editUserNameTitle: "修改使用者名稱",
+        userNameUpdated: "已更新使用者名稱。",
         manageRoles: "身分組",
         banUser: "封鎖",
         unbanUser: "解除封鎖",
@@ -489,12 +525,18 @@
         noFormsDesc: "目前没有分配给您或您所属身份组的表单。",
         statusOpen: "开放中",
         statusClosed: "已关闭",
+        expiredBadge: "已过期",
+        expiresBadge: "截止于",
+        formFullBadge: "已额满",
         passwordProtected: "需密码",
         submittedBadge: "已提交",
         questionsCount: "题",
         openForm: "打开表单",
         formClosedMsg: "此表单目前已关闭。",
+        formExpiredMsg: "此表单已过期截止，无法再提交回复。",
+        formFullMsg: "此表单已达到总回复人数上限。",
         alreadySubmittedMsg: "您已经提交过此表单。",
+        limitReachedMsg: "您已达到此表单的个人提交次数上限。",
         unlockFormTitle: "需要表单密码",
         unlockFormDesc: "请输入密码以解锁并查看此表单。",
         unlockBtn: "解锁表单",
@@ -543,7 +585,16 @@
         formDescLabel: "表单说明",
         accentColorLabel: "主题强调色",
         formStatusLabel: "表单状态",
-        allowMultipleLabel: "允许重复提交",
+        allowMultipleLabel: "允许重复 / 第二次提交",
+        maxResponsesPerUserLabel: "每人最多提交次数（选填）",
+        unlimitedPlaceholder: "无限制（例如填 2 代表可填第二次）",
+        maxTotalResponsesLabel: "表单总回复人数上限（选填）",
+        maxTotalPlaceholder: "无限制",
+        expiresAtLabel: "表单过期截止时间（选填）",
+        clearDate: "清除",
+        shuffleQuestionsLabel: "随机排列题目顺序",
+        confirmationMessageLabel: "自定义提交成功消息（选填）",
+        confirmationMessagePlaceholder: "感谢填写！您的回复已安全保存。",
         formPasswordLabel: "表单密码（选填）",
         formPasswordPlaceholder: "留空则不设密码",
         allowedRolesLabel: "限制可查看身份组（选填）",
@@ -586,6 +637,9 @@
         protectedBadge: "需密码验证",
         openRoleBadge: "自由领取",
         searchUsers: "搜索用户姓名或邮箱...",
+        editName: "改名",
+        editUserNameTitle: "修改用户名称",
+        userNameUpdated: "已更新用户名称。",
         manageRoles: "身份组",
         banUser: "封禁",
         unbanUser: "解除封禁",
@@ -631,12 +685,18 @@
         noFormsDesc: "現在アクセス可能なフォームはありません。",
         statusOpen: "受付中",
         statusClosed: "終了",
+        expiredBadge: "期限切れ",
+        expiresBadge: "期限",
+        formFullBadge: "定員到達",
         passwordProtected: "パスワード",
         submittedBadge: "回答済",
         questionsCount: "問",
         openForm: "フォームを開く",
         formClosedMsg: "このフォームは現在受付を終了しています。",
+        formExpiredMsg: "このフォームは有効期限が切れています。",
+        formFullMsg: "このフォームは最大回答数に達しました。",
         alreadySubmittedMsg: "このフォームには既に回答済みです。",
+        limitReachedMsg: "このフォームの最大回答回数に達しました。",
         unlockFormTitle: "パスワードが必要です",
         unlockFormDesc: "フォームにアクセスするにはパスワードを入力してください。",
         unlockBtn: "ロック解除",
@@ -685,7 +745,16 @@
         formDescLabel: "説明",
         accentColorLabel: "アクセントカラー",
         formStatusLabel: "ステータス",
-        allowMultipleLabel: "複数回の回答を許可",
+        allowMultipleLabel: "複数回（2回目以降）の回答を許可",
+        maxResponsesPerUserLabel: "1人あたりの最大回答数（任意）",
+        unlimitedPlaceholder: "無制限（例：2回までなら 2）",
+        maxTotalResponsesLabel: "全体の最大回答数（任意）",
+        maxTotalPlaceholder: "無制限",
+        expiresAtLabel: "有効期限日時（任意）",
+        clearDate: "クリア",
+        shuffleQuestionsLabel: "質問の順序をシャッフル",
+        confirmationMessageLabel: "完了メッセージ（任意）",
+        confirmationMessagePlaceholder: "ご回答ありがとうございます。正常に保存されました。",
         formPasswordLabel: "フォームパスワード（任意）",
         formPasswordPlaceholder: "空欄の場合はパスワードなし",
         allowedRolesLabel: "許可するロール（任意）",
@@ -728,6 +797,9 @@
         protectedBadge: "パスワード保護",
         openRoleBadge: "オープン",
         searchUsers: "名前またはメールで検索...",
+        editName: "名前変更",
+        editUserNameTitle: "ユーザー名を変更",
+        userNameUpdated: "ユーザー名を更新しました。",
         manageRoles: "ロール",
         banUser: "BAN",
         unbanUser: "BAN解除",
@@ -792,6 +864,7 @@
       // Forms View
       formSearch: "",
       activeFormId: null, // Currently filling form
+      activeQuestions: [], // Snapshot of questions (shuffled if enabled)
       formAnswers: {},
       formSubmittedSuccess: false,
       formSubmitting: false,
@@ -839,7 +912,7 @@
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     }
 
-    // Helper: Format Timestamp
+    // Helper: Format Timestamp or Date string
     function formatTime(ts) {
       if (!ts) return "—";
       const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -847,6 +920,48 @@
       return d.toLocaleString(state.lang === "en" ? "en-US" : state.lang, {
         year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
       });
+    }
+
+    // Helper: Convert stored expiresAt into YYYY-MM-DDTHH:mm for datetime-local input
+    function toDatetimeLocalValue(val) {
+      if (!val) return "";
+      if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)) {
+        return val.slice(0, 16);
+      }
+      const d = val.toDate ? val.toDate() : new Date(val);
+      if (isNaN(d.getTime())) return "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // Helper: Check if form has expired
+    function isFormExpired(form) {
+      if (!form || !form.expiresAt) return false;
+      const d = form.expiresAt.toDate ? form.expiresAt.toDate() : new Date(form.expiresAt);
+      if (isNaN(d.getTime())) return false;
+      return Date.now() > d.getTime();
+    }
+
+    // Helper: Shuffle non-section questions while keeping section headers anchored
+    function buildSessionQuestions(form) {
+      const qs = JSON.parse(JSON.stringify(form.questions || []));
+      if (!form.shuffleQuestions) return qs;
+      const movableIndices = [];
+      const movableItems = [];
+      qs.forEach((q, i) => {
+        if (q.type !== "section") {
+          movableIndices.push(i);
+          movableItems.push(q);
+        }
+      });
+      for (let i = movableItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
+      }
+      movableIndices.forEach((origIdx, k) => {
+        qs[origIdx] = movableItems[k];
+      });
+      return qs;
     }
 
     // =========================================================================
@@ -1005,7 +1120,6 @@ service cloud.firestore {
       // 2. Roles collection
       unsubscribers.push(onSnapshot(collection(db, "roles"), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // Always ensure system 'user' role is first
         list.sort((a, b) => (a.id === "user" ? -1 : b.id === "user" ? 1 : (a.name || "").localeCompare(b.name || "")));
         state.roles = list;
         render();
@@ -1129,13 +1243,32 @@ service cloud.firestore {
       return matchUser || matchRole;
     }
 
+    function getUserFormResponseCount(formId) {
+      if (!state.userProfile) return 0;
+      return state.responses.filter(r => r.formId === formId && r.userId === state.userProfile.uid).length;
+    }
+
     function hasUserSubmittedForm(formId) {
-      if (!state.userProfile) return false;
-      return state.responses.some(r => r.formId === formId && r.userId === state.userProfile.uid);
+      return getUserFormResponseCount(formId) > 0;
     }
 
     function getFormResponses(formId) {
       return state.responses.filter(r => r.formId === formId);
+    }
+
+    function canUserSubmitAgain(form) {
+      if (!form) return false;
+      if (form.status === "closed" || isFormExpired(form)) return false;
+      const totalCount = getFormResponses(form.id).length;
+      if (form.maxTotalResponses && Number(form.maxTotalResponses) > 0 && totalCount >= Number(form.maxTotalResponses)) {
+        return false;
+      }
+      const userCount = getUserFormResponseCount(form.id);
+      if (!form.allowMultipleResponses) return userCount === 0;
+      if (form.maxResponsesPerUser && Number(form.maxResponsesPerUser) > 0 && userCount >= Number(form.maxResponsesPerUser)) {
+        return false;
+      }
+      return true;
     }
 
     // =========================================================================
@@ -1160,7 +1293,9 @@ service cloud.firestore {
         eye: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>`,
         download: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>`,
         ban: `<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>`,
-        search: `<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>`
+        search: `<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>`,
+        edit: `<path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>`,
+        clock: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>`
       };
       return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${paths[name] || ""}</svg>`;
     }
@@ -1466,25 +1601,40 @@ service cloud.firestore {
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               ${visibleForms.map(form => {
-                const isOpen = form.status !== "closed";
-                const submitted = hasUserSubmittedForm(form.id);
+                const expired = isFormExpired(form);
+                const isOpen = form.status !== "closed" && !expired;
+                const totalCount = getFormResponses(form.id).length;
+                const isFull = form.maxTotalResponses && Number(form.maxTotalResponses) > 0 && totalCount >= Number(form.maxTotalResponses);
+                const userCount = getUserFormResponseCount(form.id);
                 const qCount = (form.questions || []).filter(q => q.type !== "section").length;
+                const maxPerUser = form.allowMultipleResponses && form.maxResponsesPerUser ? Number(form.maxResponsesPerUser) : null;
+
                 return `
                   <div class="bg-surface border border-hairline rounded-2xl shadow-card hover:shadow-elevated transition overflow-hidden flex flex-col">
                     <div class="h-1.5 w-full" style="background:${esc(form.accentColor || "#141417")}"></div>
                     <div class="p-5 flex-1 flex flex-col">
                       <div class="flex items-center flex-wrap gap-1.5 mb-3">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
-                          ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
-                        </span>
+                        ${expired ? `
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            ${esc(t("expiredBadge"))}
+                          </span>
+                        ` : isFull ? `
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            ${esc(t("formFullBadge"))}
+                          </span>
+                        ` : `
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
+                            ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
+                          </span>
+                        `}
                         ${form.password ? `
                           <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                             ${icon("lock", "w-3 h-3")} ${esc(t("passwordProtected"))}
                           </span>
                         ` : ""}
-                        ${submitted ? `
+                        ${userCount > 0 ? `
                           <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-cobalt border border-blue-200">
-                            ${icon("check", "w-3 h-3")} ${esc(t("submittedBadge"))}
+                            ${icon("check", "w-3 h-3")} ${esc(t("submittedBadge"))}${maxPerUser ? ` (${userCount}/${maxPerUser})` : userCount > 1 ? ` (${userCount})` : ""}
                           </span>
                         ` : ""}
                       </div>
@@ -1492,7 +1642,14 @@ service cloud.firestore {
                       <h3 class="text-base font-bold text-ink line-clamp-1">${esc(form.title)}</h3>
                       <p class="mt-1.5 text-xs text-muted line-clamp-2 flex-1 leading-relaxed">${esc(form.description || "—")}</p>
 
-                      <div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between">
+                      ${form.expiresAt && !expired ? `
+                        <div class="mt-3 inline-flex items-center gap-1.5 text-[11px] font-mono text-muted">
+                          ${icon("clock", "w-3.5 h-3.5")}
+                          <span>${esc(t("expiresBadge"))}: ${esc(formatTime(form.expiresAt))}</span>
+                        </div>
+                      ` : ""}
+
+                      <div class="mt-4 pt-4 border-t border-hairline flex items-center justify-between">
                         <span class="text-xs font-mono text-muted">${qCount} ${esc(t("questionsCount"))}</span>
                         <button data-open-form="${esc(form.id)}" class="px-3.5 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition">
                           ${esc(t("openForm"))}
@@ -1517,6 +1674,8 @@ service cloud.firestore {
       }
 
       if (state.formSubmittedSuccess) {
+        const canSubmitAgain = canUserSubmitAgain(form);
+        const successMsg = (form.confirmationMessage || "").trim() || t("submittedDesc");
         return `
           <div class="max-w-xl mx-auto py-12 animate-fade-up">
             <div class="bg-surface border border-hairline rounded-2xl shadow-card p-8 sm:p-10 text-center">
@@ -1524,12 +1683,12 @@ service cloud.firestore {
                 ${icon("check", "w-7 h-7")}
               </div>
               <h2 class="text-2xl font-extrabold text-ink">${esc(t("submittedTitle"))}</h2>
-              <p class="mt-2 text-sm text-muted">${esc(t("submittedDesc"))}</p>
+              <p class="mt-2 text-sm text-muted whitespace-pre-line">${esc(successMsg)}</p>
               <div class="mt-8 flex items-center justify-center gap-3">
                 <button id="responder-back-btn" class="px-5 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink hover:bg-canvas transition">
                   ${esc(t("backToForms"))}
                 </button>
-                ${form.allowMultipleResponses ? `
+                ${canSubmitAgain ? `
                   <button id="responder-another-btn" class="px-5 py-2.5 rounded-xl bg-ink text-white text-sm font-semibold hover:bg-ink/90 transition">
                     ${esc(t("submitAnother"))}
                   </button>
@@ -1540,7 +1699,7 @@ service cloud.firestore {
         `;
       }
 
-      const questions = form.questions || [];
+      const questions = state.activeQuestions.length ? state.activeQuestions : (form.questions || []);
       const answerable = questions.filter(q => q.type !== "section");
       const answeredCount = answerable.filter(q => {
         const v = state.formAnswers[q.id];
@@ -1570,6 +1729,12 @@ service cloud.firestore {
             <div class="p-6 sm:p-8">
               <h1 class="text-2xl font-extrabold tracking-tight text-ink">${esc(form.title)}</h1>
               ${form.description ? `<p class="mt-2 text-sm text-muted leading-relaxed whitespace-pre-line">${esc(form.description)}</p>` : ""}
+              ${form.expiresAt ? `
+                <div class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-canvas border border-hairline text-xs font-mono text-muted">
+                  ${icon("clock", "w-3.5 h-3.5")}
+                  <span>${esc(t("expiresBadge"))}: ${esc(formatTime(form.expiresAt))}</span>
+                </div>
+              ` : ""}
             </div>
           </div>
 
@@ -1905,7 +2070,8 @@ service cloud.firestore {
             <div class="space-y-3">
               ${state.forms.map(form => {
                 const respCount = getFormResponses(form.id).length;
-                const isOpen = form.status !== "closed";
+                const expired = isFormExpired(form);
+                const isOpen = form.status !== "closed" && !expired;
                 return `
                   <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-start gap-3.5 min-w-0">
@@ -1913,20 +2079,26 @@ service cloud.firestore {
                       <div class="min-w-0">
                         <div class="flex items-center flex-wrap gap-2">
                           <h3 class="text-base font-bold text-ink truncate">${esc(form.title)}</h3>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
-                            ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
-                          </span>
+                          ${expired ? `
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">${esc(t("expiredBadge"))}</span>
+                          ` : `
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
+                              ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
+                            </span>
+                          `}
                           ${form.password ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">${esc(t("passwordProtected"))}</span>` : ""}
                         </div>
-                        <div class="mt-1 text-xs text-muted font-mono">
-                          ${respCount} ${esc(t("responsesLabel"))} · ${(form.questions || []).length} ${esc(t("questionsCount"))}
+                        <div class="mt-1 text-xs text-muted font-mono flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>${respCount}${form.maxTotalResponses ? `/${form.maxTotalResponses}` : ""} ${esc(t("responsesLabel"))}</span>
+                          <span>· ${(form.questions || []).length} ${esc(t("questionsCount"))}</span>
+                          ${form.expiresAt ? `<span>· ${esc(t("expiresBadge"))}: ${esc(formatTime(form.expiresAt))}</span>` : ""}
                         </div>
                       </div>
                     </div>
 
                     <div class="flex items-center flex-wrap gap-2 shrink-0">
                       <button data-toggle-form-status="${esc(form.id)}" class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas transition">
-                        ${isOpen ? esc(t("statusClosed")) : esc(t("statusOpen"))}
+                        ${form.status !== "closed" ? esc(t("statusClosed")) : esc(t("statusOpen"))}
                       </button>
                       <button data-edit-form="${esc(form.id)}" class="px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-ink/90 transition">
                         ${esc(t("editForm"))}
@@ -1952,6 +2124,7 @@ service cloud.firestore {
       const f = state.editingForm;
       const isOpen = f.status !== "closed";
       const ddOpen = state.openDropdownId === "builder-add-q";
+      const expiresVal = toDatetimeLocalValue(f.expiresAt);
 
       return `
         <div class="max-w-4xl mx-auto pb-16 animate-fade-up">
@@ -2002,7 +2175,22 @@ service cloud.firestore {
                 <input id="b-password" type="text" value="${esc(f.password || "")}" placeholder="${esc(t("formPasswordPlaceholder"))}" class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs font-mono text-ink focus-ring" />
               </div>
 
-              <!-- Toggles -->
+              <!-- Expiration Date & Time (Optional) -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("expiresAtLabel"))}</label>
+                <div class="flex items-center gap-2">
+                  <input id="b-expires-at" type="datetime-local" value="${esc(expiresVal)}" class="flex-1 px-3.5 py-2 rounded-xl border border-hairline text-xs font-mono text-ink focus-ring" />
+                  ${expiresVal ? `<button type="button" id="b-clear-expires" class="px-3 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted hover:text-ink hover:bg-canvas transition">${esc(t("clearDate"))}</button>` : ""}
+                </div>
+              </div>
+
+              <!-- Max Total Responses (Optional) -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("maxTotalResponsesLabel"))}</label>
+                <input id="b-max-total" type="number" min="1" value="${esc(f.maxTotalResponses || "")}" placeholder="${esc(t("maxTotalPlaceholder"))}" class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs font-mono text-ink focus-ring" />
+              </div>
+
+              <!-- Status Toggle -->
               <div class="flex items-center justify-between p-3 rounded-xl bg-canvas border border-hairline">
                 <span class="text-xs font-semibold text-ink">${esc(t("formStatusLabel"))}: ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}</span>
                 <button type="button" id="b-toggle-status" class="w-11 h-6 rounded-full transition relative ${isOpen ? "bg-emerald-600" : "bg-hairline"}">
@@ -2010,11 +2198,34 @@ service cloud.firestore {
                 </button>
               </div>
 
+              <!-- Shuffle Questions Toggle -->
               <div class="flex items-center justify-between p-3 rounded-xl bg-canvas border border-hairline">
-                <span class="text-xs font-semibold text-ink">${esc(t("allowMultipleLabel"))}</span>
-                <button type="button" id="b-toggle-multiple" class="w-11 h-6 rounded-full transition relative ${f.allowMultipleResponses ? "bg-ink" : "bg-hairline"}">
-                  <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${f.allowMultipleResponses ? "translate-x-5" : ""}"></span>
+                <span class="text-xs font-semibold text-ink">${esc(t("shuffleQuestionsLabel"))}</span>
+                <button type="button" id="b-toggle-shuffle" class="w-11 h-6 rounded-full transition relative ${f.shuffleQuestions ? "bg-ink" : "bg-hairline"}">
+                  <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${f.shuffleQuestions ? "translate-x-5" : ""}"></span>
                 </button>
+              </div>
+
+              <!-- Allow Multiple / Second Responses Toggle + Optional Per-User Cap -->
+              <div class="md:col-span-2 p-3.5 rounded-xl bg-canvas border border-hairline space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-ink">${esc(t("allowMultipleLabel"))}</span>
+                  <button type="button" id="b-toggle-multiple" class="w-11 h-6 rounded-full transition relative ${f.allowMultipleResponses ? "bg-ink" : "bg-hairline"}">
+                    <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${f.allowMultipleResponses ? "translate-x-5" : ""}"></span>
+                  </button>
+                </div>
+                ${f.allowMultipleResponses ? `
+                  <div class="pt-2.5 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label class="text-xs font-medium text-muted">${esc(t("maxResponsesPerUserLabel"))}</label>
+                    <input id="b-max-per-user" type="number" min="2" value="${esc(f.maxResponsesPerUser || "")}" placeholder="${esc(t("unlimitedPlaceholder"))}" class="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-mono text-ink focus-ring" />
+                  </div>
+                ` : ""}
+              </div>
+
+              <!-- Custom Confirmation Message (Optional) -->
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("confirmationMessageLabel"))}</label>
+                <input id="b-confirm-msg" type="text" value="${esc(f.confirmationMessage || "")}" placeholder="${esc(t("confirmationMessagePlaceholder"))}" class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs text-ink focus-ring" />
               </div>
             </div>
 
@@ -2404,7 +2615,7 @@ service cloud.firestore {
       `;
     }
 
-    // Admin Sub-tab 4: Users & Ban Control
+    // Admin Sub-tab 4: Users & Ban Control (including Admin User Name Control)
     function renderAdminUsersTab() {
       const q = state.userSearch.trim().toLowerCase();
       const users = state.allUsers.filter(u => {
@@ -2441,7 +2652,11 @@ service cloud.firestore {
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-2 shrink-0">
+                  <div class="flex items-center flex-wrap gap-2 shrink-0">
+                    <button data-edit-user-name="${esc(u.uid)}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas transition">
+                      ${icon("edit", "w-3.5 h-3.5 text-muted")}
+                      <span>${esc(t("editName"))}</span>
+                    </button>
                     <button data-manage-user-roles="${esc(u.uid)}" class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas transition">
                       ${esc(t("manageRoles"))}
                     </button>
@@ -2486,6 +2701,14 @@ service cloud.firestore {
         render();
       }
     });
+
+    function openFormSession(form) {
+      state.activeFormId = form.id;
+      state.activeQuestions = buildSessionQuestions(form);
+      state.formAnswers = {};
+      state.formSubmittedSuccess = false;
+      render();
+    }
 
     function bindEvents() {
       // Dropdown toggles
@@ -2578,6 +2801,7 @@ service cloud.firestore {
           state.activeTab = btn.getAttribute("data-nav-tab");
           state.mobileMenuOpen = false;
           state.activeFormId = null;
+          state.activeQuestions = [];
           state.editingForm = null;
           render();
         };
@@ -2594,15 +2818,27 @@ service cloud.firestore {
         };
       }
 
-      // Open Form
+      // Open Form (Checks status, expiration, total cap, single/multiple & per-user cap, password)
       document.querySelectorAll("[data-open-form]").forEach(btn => {
         btn.onclick = () => {
           const form = state.forms.find(f => f.id === btn.getAttribute("data-open-form"));
           if (!form) return;
+          if (isFormExpired(form)) { showToast(t("formExpiredMsg"), "warning"); return; }
           if (form.status === "closed") { showToast(t("formClosedMsg"), "warning"); return; }
-          if (!form.allowMultipleResponses && hasUserSubmittedForm(form.id)) {
+
+          const totalCount = getFormResponses(form.id).length;
+          if (form.maxTotalResponses && Number(form.maxTotalResponses) > 0 && totalCount >= Number(form.maxTotalResponses)) {
+            showToast(t("formFullMsg"), "warning"); return;
+          }
+
+          const userCount = getUserFormResponseCount(form.id);
+          if (!form.allowMultipleResponses && userCount > 0) {
             showToast(t("alreadySubmittedMsg"), "info"); return;
           }
+          if (form.allowMultipleResponses && form.maxResponsesPerUser && Number(form.maxResponsesPerUser) > 0 && userCount >= Number(form.maxResponsesPerUser)) {
+            showToast(t("limitReachedMsg"), "info"); return;
+          }
+
           if (form.password) {
             openModal(`
               <div class="p-6">
@@ -2619,29 +2855,32 @@ service cloud.firestore {
               const pw = document.getElementById("form-unlock-pw").value;
               if (pw === form.password) {
                 closeModal();
-                state.activeFormId = form.id;
-                state.formAnswers = {};
-                state.formSubmittedSuccess = false;
-                render();
+                openFormSession(form);
               } else {
                 showToast(t("incorrectPassword"), "error");
               }
             };
           } else {
-            state.activeFormId = form.id;
-            state.formAnswers = {};
-            state.formSubmittedSuccess = false;
-            render();
+            openFormSession(form);
           }
         };
       });
 
       // Responder events
       const respBack = document.getElementById("responder-back-btn");
-      if (respBack) respBack.onclick = () => { state.activeFormId = null; state.formSubmittedSuccess = false; render(); };
+      if (respBack) respBack.onclick = () => { state.activeFormId = null; state.activeQuestions = []; state.formSubmittedSuccess = false; render(); };
 
       const respAnother = document.getElementById("responder-another-btn");
-      if (respAnother) respAnother.onclick = () => { state.formAnswers = {}; state.formSubmittedSuccess = false; render(); };
+      if (respAnother) {
+        respAnother.onclick = () => {
+          const form = state.forms.find(f => f.id === state.activeFormId);
+          if (form && canUserSubmitAgain(form)) {
+            openFormSession(form);
+          } else {
+            showToast(t("limitReachedMsg"), "info");
+          }
+        };
+      }
 
       document.querySelectorAll("[data-ans-input]").forEach(el => {
         el.oninput = (e) => { state.formAnswers[el.getAttribute("data-ans-input")] = e.target.value; };
@@ -2691,7 +2930,11 @@ service cloud.firestore {
         respSubmit.onclick = async () => {
           const form = state.forms.find(f => f.id === state.activeFormId);
           if (!form) return;
-          for (const q of (form.questions || [])) {
+          if (isFormExpired(form)) { showToast(t("formExpiredMsg"), "error"); return; }
+          if (!canUserSubmitAgain(form)) { showToast(t("limitReachedMsg"), "error"); return; }
+
+          const qs = state.activeQuestions.length ? state.activeQuestions : (form.questions || []);
+          for (const q of qs) {
             if (q.type === "section") continue;
             const v = state.formAnswers[q.id];
             const empty = Array.isArray(v) ? v.length === 0 : (v === undefined || v === null || String(v).trim() === "");
@@ -2808,9 +3051,14 @@ service cloud.firestore {
             accentColor: "#141417",
             password: "",
             status: "open",
+            expiresAt: "",
             allowedUsers: [],
             allowedRoles: [],
             allowMultipleResponses: true,
+            maxResponsesPerUser: "",
+            maxTotalResponses: "",
+            shuffleQuestions: false,
+            confirmationMessage: "",
             questions: [
               { id: uid("q"), type: "short", title: "Your Answer", description: "", required: true }
             ]
@@ -2822,7 +3070,11 @@ service cloud.firestore {
       document.querySelectorAll("[data-edit-form]").forEach(btn => {
         btn.onclick = () => {
           const f = state.forms.find(x => x.id === btn.getAttribute("data-edit-form"));
-          if (f) { state.editingForm = JSON.parse(JSON.stringify(f)); render(); }
+          if (f) {
+            state.editingForm = JSON.parse(JSON.stringify(f));
+            state.editingForm.expiresAt = toDatetimeLocalValue(f.expiresAt);
+            render();
+          }
         };
       });
 
@@ -2842,6 +3094,7 @@ service cloud.firestore {
           const copy = JSON.parse(JSON.stringify(f));
           delete copy.id;
           copy.title = `${copy.title} (Copy)`;
+          copy.expiresAt = toDatetimeLocalValue(f.expiresAt);
           copy.createdAt = serverTimestamp();
           copy.updatedAt = serverTimestamp();
           await addDoc(collection(db, "forms"), copy);
@@ -2871,8 +3124,30 @@ service cloud.firestore {
         document.getElementById("b-title").oninput = (e) => { f.title = e.target.value; };
         document.getElementById("b-desc").oninput = (e) => { f.description = e.target.value; };
         document.getElementById("b-password").oninput = (e) => { f.password = e.target.value; };
+        document.getElementById("b-confirm-msg").oninput = (e) => { f.confirmationMessage = e.target.value; };
+        document.getElementById("b-max-total").oninput = (e) => { f.maxTotalResponses = e.target.value; };
+
+        const expInp = document.getElementById("b-expires-at");
+        if (expInp) {
+          expInp.onchange = (e) => { f.expiresAt = e.target.value; render(); };
+        }
+        const clearExp = document.getElementById("b-clear-expires");
+        if (clearExp) {
+          clearExp.onclick = () => { f.expiresAt = ""; render(); };
+        }
+
+        const maxPerUserInp = document.getElementById("b-max-per-user");
+        if (maxPerUserInp) {
+          maxPerUserInp.oninput = (e) => { f.maxResponsesPerUser = e.target.value; };
+        }
+
         document.getElementById("b-toggle-status").onclick = () => { f.status = f.status === "closed" ? "open" : "closed"; render(); };
-        document.getElementById("b-toggle-multiple").onclick = () => { f.allowMultipleResponses = !f.allowMultipleResponses; render(); };
+        document.getElementById("b-toggle-shuffle").onclick = () => { f.shuffleQuestions = !f.shuffleQuestions; render(); };
+        document.getElementById("b-toggle-multiple").onclick = () => {
+          f.allowMultipleResponses = !f.allowMultipleResponses;
+          if (!f.allowMultipleResponses) f.maxResponsesPerUser = "";
+          render();
+        };
 
         document.querySelectorAll("[data-b-color]").forEach(btn => {
           btn.onclick = () => { f.accentColor = btn.getAttribute("data-b-color"); render(); };
@@ -2986,15 +3261,27 @@ service cloud.firestore {
 
         document.getElementById("builder-save-btn").onclick = async () => {
           if (!f.title.trim()) { showToast("Title is required", "error"); return; }
+          const maxPerUser = f.allowMultipleResponses && f.maxResponsesPerUser && Number(f.maxResponsesPerUser) > 1
+            ? Number(f.maxResponsesPerUser)
+            : null;
+          const maxTotal = f.maxTotalResponses && Number(f.maxTotalResponses) > 0
+            ? Number(f.maxTotalResponses)
+            : null;
+
           const payload = {
             title: f.title.trim(),
             description: f.description || "",
             accentColor: f.accentColor || "#141417",
             password: f.password || "",
             status: f.status || "open",
+            expiresAt: f.expiresAt || "",
             allowedUsers: f.allowedUsers || [],
             allowedRoles: f.allowedRoles || [],
             allowMultipleResponses: !!f.allowMultipleResponses,
+            maxResponsesPerUser: maxPerUser,
+            maxTotalResponses: maxTotal,
+            shuffleQuestions: !!f.shuffleQuestions,
+            confirmationMessage: (f.confirmationMessage || "").trim(),
             questions: f.questions || [],
             updatedAt: serverTimestamp()
           };
@@ -3109,6 +3396,39 @@ service cloud.firestore {
           if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
         };
       }
+
+      // Admin Edit User Name Modal
+      document.querySelectorAll("[data-edit-user-name]").forEach(btn => {
+        btn.onclick = () => {
+          const target = state.allUsers.find(u => u.uid === btn.getAttribute("data-edit-user-name"));
+          if (!target) return;
+          openModal(`
+            <div class="p-6">
+              <h3 class="text-lg font-bold text-ink">${esc(t("editUserNameTitle"))}</h3>
+              <p class="mt-1 text-xs font-mono text-muted">${esc(target.email)}</p>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mt-4 mb-1.5">${esc(t("realNameLabel"))}</label>
+              <input id="admin-edit-name-inp" type="text" value="${esc(target.realName || "")}" placeholder="${esc(t("realNamePlaceholder"))}"
+                class="w-full px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink focus-ring" />
+              <div class="mt-6 flex justify-end gap-2">
+                <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+                <button id="admin-save-name-btn" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-ink/90">${esc(t("save"))}</button>
+              </div>
+            </div>
+          `);
+          const inp = document.getElementById("admin-edit-name-inp");
+          if (inp) { inp.focus(); inp.select(); }
+          document.getElementById("admin-save-name-btn").onclick = async () => {
+            const newName = document.getElementById("admin-edit-name-inp").value.trim();
+            if (!newName) { showToast(t("realNameRequired"), "error"); return; }
+            await updateDoc(doc(db, "users", target.uid), {
+              realName: newName,
+              updatedAt: serverTimestamp()
+            });
+            closeModal();
+            showToast(t("userNameUpdated"), "success");
+          };
+        };
+      });
 
       document.querySelectorAll("[data-manage-user-roles]").forEach(btn => {
         btn.onclick = () => {
