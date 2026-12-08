@@ -1,0 +1,3252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iForms — Next-Generation Forms</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Noto Sans TC, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#F5F5F2',
+            surface: '#FFFFFF',
+            hairline: '#E5E5E0',
+            ink: '#141417',
+            muted: '#686870',
+            cobalt: '#1C4ED8',
+          },
+          boxShadow: {
+            'card': '0 1px 2px rgba(20,20,23,0.04), 0 4px 12px rgba(20,20,23,0.03)',
+            'elevated': '0 12px 32px -4px rgba(20,20,23,0.08), 0 4px 12px -2px rgba(20,20,23,0.04)',
+            'popover': '0 16px 40px -8px rgba(20,20,23,0.14), 0 4px 12px -2px rgba(20,20,23,0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Editorial Styling */
+    html, body {
+      background-color: #F5F5F2;
+      color: #141417;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D4D4CE; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B0B0A8; }
+
+    /* Smooth Entrance Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fade-up { animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-scale-in { animation: scaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Custom Focus Ring */
+    .focus-ring:focus-within, .focus-ring:focus {
+      outline: none;
+      border-color: #141417;
+      box-shadow: 0 0 0 3px rgba(20, 20, 23, 0.08);
+    }
+
+    /* Hide native number spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink selection:bg-ink selection:text-white">
+
+  <!-- Root Application Container -->
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Initial Loading Skeleton -->
+    <div class="flex-1 flex items-center justify-center p-6">
+      <div class="flex flex-col items-center gap-4">
+        <div class="w-11 h-11 rounded-xl bg-ink text-white flex items-center justify-center font-extrabold text-xl tracking-tight shadow-card">
+          iF
+        </div>
+        <div class="flex items-center gap-2 text-sm text-muted font-medium">
+          <svg class="w-4 h-4 animate-spin text-ink" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+          <span>Loading iForms...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="relative z-[90]"></div>
+
+  <!-- Firebase v11 Modular SDK & Application Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-analytics.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE CONFIGURATION (Exact User Config)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJ9qy8ztT1ZbKlWkcDo8gS6r2oTZAVIvg",
+      authDomain: "iformsthebest.firebaseapp.com",
+      projectId: "iformsthebest",
+      storageBucket: "iformsthebest.firebasestorage.app",
+      messagingSenderId: "521247061452",
+      appId: "1:521247061452:web:2056301b1d3ccb2bef5969",
+      measurementId: "G-W745BK3GYR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try {
+      getAnalytics(app);
+    } catch (e) {
+      // Ad-blockers or local environments may block analytics; safe to ignore
+    }
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const ADMIN_PASSWORD = "play.minesmp.net";
+
+    // =========================================================================
+    // 2. INTERNATIONALIZATION (i18n) — EN, ZH-TW, ZH-CN, JA
+    // =========================================================================
+    const TRANSLATIONS = {
+      en: {
+        appName: "iForms",
+        tagline: "Precision forms, effortless control.",
+        signInTitle: "Sign in to iForms",
+        signInSubtitle: "Use your Google account to access forms, manage roles, and submit responses.",
+        continueWithGoogle: "Continue with Google",
+        navForms: "Forms",
+        navProfile: "Profile & Roles",
+        navAdmin: "Admin Studio",
+        signOut: "Sign Out",
+        language: "Language",
+        // Onboarding
+        welcomeTitle: "Complete your profile",
+        welcomeSubtitle: "Enter your real name and choose your roles to get started.",
+        realNameLabel: "Real Name",
+        realNamePlaceholder: "e.g. Alex Chen",
+        realNameRequired: "Please enter your real name.",
+        selectRolesLabel: "Select Roles",
+        systemLocked: "System Locked",
+        baseRoleNote: "The base User role is always equipped and cannot be removed.",
+        rolePasswordPrompt: "Enter role password",
+        verifyAndEquip: "Verify & Equip",
+        incorrectPassword: "Incorrect password.",
+        saveProfile: "Save & Continue",
+        // Forms List
+        formsTitle: "Available Forms",
+        formsSubtitle: "Select a form below to view and submit your response.",
+        searchForms: "Search forms...",
+        noFormsTitle: "No forms available",
+        noFormsDesc: "There are currently no forms assigned to your account or roles.",
+        statusOpen: "Open",
+        statusClosed: "Closed",
+        passwordProtected: "Password",
+        submittedBadge: "Submitted",
+        questionsCount: "questions",
+        openForm: "Open Form",
+        formClosedMsg: "This form is currently closed.",
+        alreadySubmittedMsg: "You have already submitted a response to this form.",
+        unlockFormTitle: "Password Required",
+        unlockFormDesc: "Enter the password to access this form.",
+        unlockBtn: "Unlock Form",
+        // Form Responder
+        backToForms: "Back to Forms",
+        progressLabel: "Completion",
+        requiredField: "Required",
+        submitResponse: "Submit Response",
+        submitting: "Submitting...",
+        missingRequired: "Please complete all required fields.",
+        invalidUrl: "Please enter a valid URL (starting with http:// or https://).",
+        submittedTitle: "Response Recorded",
+        submittedDesc: "Thank you! Your response has been securely saved.",
+        submitAnother: "Submit Another Response",
+        // Profile
+        profileTitle: "Profile & Roles",
+        profileSubtitle: "Manage your language preference and equipped roles.",
+        accountInfo: "Account Information",
+        equippedRoles: "Your Roles",
+        availableRoles: "Available Optional Roles",
+        equip: "Equip",
+        unequip: "Unequip",
+        roleEquipped: "Role equipped.",
+        roleUnequipped: "Role removed.",
+        // Ban Screen
+        bannedTitle: "Account Suspended",
+        bannedDesc: "Your account has been restricted from accessing iForms.",
+        banReasonLabel: "Reason",
+        noReasonProvided: "No specific reason provided by administrator.",
+        // Admin Lock
+        adminUnlockTitle: "Admin Studio",
+        adminUnlockDesc: "Enter the administrator password to manage forms, responses, roles, and users.",
+        adminPasswordPlaceholder: "Administrator password",
+        unlockAdminBtn: "Unlock Admin Studio",
+        lockAdmin: "Lock Admin",
+        // Admin Tabs
+        tabForms: "Forms & Builder",
+        tabResponses: "Responses Analytics",
+        tabRoles: "Roles Manager",
+        tabUsers: "Users & Bans",
+        // Admin Forms
+        createForm: "Create New Form",
+        editForm: "Edit",
+        duplicateForm: "Duplicate",
+        deleteForm: "Delete",
+        responsesLabel: "responses",
+        // Builder
+        builderTitle: "Form Builder",
+        saveForm: "Save Form",
+        previewForm: "Live Preview",
+        cancel: "Cancel",
+        formTitleLabel: "Form Title",
+        formDescLabel: "Description",
+        accentColorLabel: "Accent Color",
+        formStatusLabel: "Form Status",
+        allowMultipleLabel: "Allow Multiple Submissions",
+        formPasswordLabel: "Form Password (Optional)",
+        formPasswordPlaceholder: "Leave empty for no password",
+        allowedRolesLabel: "Restrict to Roles (Optional)",
+        allowedUsersLabel: "Restrict to Specific Users (Optional)",
+        allUsersCanView: "Leave empty so all users can view.",
+        addQuestion: "Add Question",
+        questionTitlePlaceholder: "Question title...",
+        questionHelperPlaceholder: "Helper description (optional)...",
+        optionsLabel: "Options",
+        addOption: "Add Option",
+        minLabel: "Min",
+        maxLabel: "Max",
+        stepLabel: "Step",
+        lowLabel: "Low label",
+        highLabel: "High label",
+        // Question Types
+        qt_single: "Single Choice",
+        qt_multiple: "Multiple Select",
+        qt_short: "Short Reply",
+        qt_long: "Long Reply",
+        qt_number: "Number Amount",
+        qt_rating: "Star Rating",
+        qt_scale: "Linear Scale",
+        qt_dropdown: "Dropdown Select",
+        qt_datetime: "Date & Time",
+        qt_url: "URL / Link",
+        qt_section: "Section Header",
+        // Analytics
+        selectFormToAnalyze: "Select a form to view responses",
+        subSummary: "Summary Analytics",
+        subIndividual: "Individual Responses",
+        subTable: "Table & CSV Export",
+        exportCsv: "Export CSV",
+        totalResponses: "Total Responses",
+        noResponsesYet: "No responses submitted for this form yet.",
+        deleteResponse: "Delete Response",
+        // Roles Manager
+        createRole: "Create Role",
+        roleNameLabel: "Role Name",
+        roleColorLabel: "Badge Color",
+        rolePasswordLabel: "Role Password (Optional)",
+        rolePasswordHint: "If set, users must enter this password to equip the role.",
+        protectedBadge: "Password Protected",
+        openRoleBadge: "Open",
+        // Users & Bans
+        searchUsers: "Search users by name or email...",
+        manageRoles: "Roles",
+        banUser: "Ban",
+        unbanUser: "Unban",
+        bannedBadge: "Banned",
+        activeBadge: "Active",
+        banModalTitle: "Ban User",
+        banReasonPlaceholder: "Enter reason for suspension (optional)...",
+        confirmBan: "Confirm Ban",
+        confirmDelete: "Confirm Delete",
+        confirm: "Confirm",
+        close: "Close",
+        save: "Save",
+        selectOption: "Select an option...",
+        noneSelected: "None selected"
+      },
+      "zh-TW": {
+        appName: "iForms",
+        tagline: "極致精準的表單與權限管理平台。",
+        signInTitle: "登入 iForms",
+        signInSubtitle: "使用 Google 帳號登入以填寫表單、管理身分組與檢視紀錄。",
+        continueWithGoogle: "使用 Google 帳號繼續",
+        navForms: "所有表單",
+        navProfile: "個人檔案與身分組",
+        navAdmin: "管理員工作室",
+        signOut: "登出",
+        language: "語言",
+        welcomeTitle: "完成個人資料設定",
+        welcomeSubtitle: "請輸入您的真實姓名並選擇身分組以開始使用。",
+        realNameLabel: "真實姓名",
+        realNamePlaceholder: "例如：陳小明",
+        realNameRequired: "請輸入您的真實姓名。",
+        selectRolesLabel: "選擇身分組",
+        systemLocked: "系統鎖定",
+        baseRoleNote: "基礎「User」身分組為預設必備，無法移除或編輯。",
+        rolePasswordPrompt: "請輸入身分組密碼",
+        verifyAndEquip: "驗證並裝備",
+        incorrectPassword: "密碼錯誤。",
+        saveProfile: "儲存並繼續",
+        formsTitle: "可填寫的表單",
+        formsSubtitle: "選擇下方表單進行瀏覽與提交回覆。",
+        searchForms: "搜尋表單...",
+        noFormsTitle: "目前沒有可用的表單",
+        noFormsDesc: "目前沒有分配給您或您所屬身分組的表單。",
+        statusOpen: "開放中",
+        statusClosed: "已關閉",
+        passwordProtected: "需密碼",
+        submittedBadge: "已提交",
+        questionsCount: "題",
+        openForm: "開啟表單",
+        formClosedMsg: "此表單目前已關閉。",
+        alreadySubmittedMsg: "您已經提交過此表單。",
+        unlockFormTitle: "需要表單密碼",
+        unlockFormDesc: "請輸入密碼以解鎖並檢視此表單。",
+        unlockBtn: "解鎖表單",
+        backToForms: "返回表單列表",
+        progressLabel: "完成進度",
+        requiredField: "必填",
+        submitResponse: "提交回覆",
+        submitting: "提交中...",
+        missingRequired: "請填寫所有必填欄位。",
+        invalidUrl: "請輸入有效的網址（以 http:// 或 https:// 開頭）。",
+        submittedTitle: "已收到您的回覆",
+        submittedDesc: "感謝填寫！您的回覆已安全儲存。",
+        submitAnother: "提交另一份回覆",
+        profileTitle: "個人檔案與身分組",
+        profileSubtitle: "管理您的介面語言與已裝備的身分組。",
+        accountInfo: "帳號資訊",
+        equippedRoles: "已裝備的身分組",
+        availableRoles: "可選擇的身分組",
+        equip: "裝備",
+        unequip: "卸下",
+        roleEquipped: "已裝備身分組。",
+        roleUnequipped: "已移除身分組。",
+        bannedTitle: "帳號已被停權",
+        bannedDesc: "您的帳號目前無法存取 iForms。",
+        banReasonLabel: "停權原因",
+        noReasonProvided: "管理員未提供具體原因。",
+        adminUnlockTitle: "管理員工作室",
+        adminUnlockDesc: "請輸入管理員密碼以管理表單、回覆分析、身分組與使用者。",
+        adminPasswordPlaceholder: "輸入管理員密碼",
+        unlockAdminBtn: "解鎖管理員工作室",
+        lockAdmin: "鎖定管理員",
+        tabForms: "表單與建置器",
+        tabResponses: "回覆數據分析",
+        tabRoles: "身分組管理",
+        tabUsers: "使用者與封鎖",
+        createForm: "建立新表單",
+        editForm: "編輯",
+        duplicateForm: "複製",
+        deleteForm: "刪除",
+        responsesLabel: "則回覆",
+        builderTitle: "表單建置器",
+        saveForm: "儲存表單",
+        previewForm: "即時預覽",
+        cancel: "取消",
+        formTitleLabel: "表單標題",
+        formDescLabel: "表單說明",
+        accentColorLabel: "主題強調色",
+        formStatusLabel: "表單狀態",
+        allowMultipleLabel: "允許重複提交",
+        formPasswordLabel: "表單密碼（選填）",
+        formPasswordPlaceholder: "留空則不設密碼",
+        allowedRolesLabel: "限制可檢視身分組（選填）",
+        allowedUsersLabel: "限制特定使用者（選填）",
+        allUsersCanView: "留空代表所有使用者皆可檢視。",
+        addQuestion: "新增題目",
+        questionTitlePlaceholder: "輸入題目標題...",
+        questionHelperPlaceholder: "輔助說明（選填）...",
+        optionsLabel: "選項",
+        addOption: "新增選項",
+        minLabel: "最小值",
+        maxLabel: "最大值",
+        stepLabel: "步進值",
+        lowLabel: "低分標籤",
+        highLabel: "高分標籤",
+        qt_single: "單選題",
+        qt_multiple: "多選題",
+        qt_short: "簡答題",
+        qt_long: "詳答題",
+        qt_number: "數字選擇",
+        qt_rating: "星級評分",
+        qt_scale: "線性刻度",
+        qt_dropdown: "下拉選單",
+        qt_datetime: "日期與時間",
+        qt_url: "網址連結",
+        qt_section: "區段標題",
+        selectFormToAnalyze: "選擇表單以檢視回覆",
+        subSummary: "統計摘要",
+        subIndividual: "個別回覆",
+        subTable: "資料表與匯出 CSV",
+        exportCsv: "匯出 CSV",
+        totalResponses: "總回覆數",
+        noResponsesYet: "此表單尚無任何回覆。",
+        deleteResponse: "刪除此回覆",
+        createRole: "新增身分組",
+        roleNameLabel: "身分組名稱",
+        roleColorLabel: "標籤顏色",
+        rolePasswordLabel: "身分組密碼（選填）",
+        rolePasswordHint: "若設定密碼，使用者加入或裝備時須輸入密碼驗證。",
+        protectedBadge: "需密碼驗證",
+        openRoleBadge: "自由領取",
+        searchUsers: "搜尋使用者姓名或信箱...",
+        manageRoles: "身分組",
+        banUser: "封鎖",
+        unbanUser: "解除封鎖",
+        bannedBadge: "已封鎖",
+        activeBadge: "正常",
+        banModalTitle: "封鎖使用者",
+        banReasonPlaceholder: "輸入封鎖原因（選填）...",
+        confirmBan: "確認封鎖",
+        confirmDelete: "確認刪除",
+        confirm: "確認",
+        close: "關閉",
+        save: "儲存",
+        selectOption: "請選擇一個選項...",
+        noneSelected: "未選擇"
+      },
+      "zh-CN": {
+        appName: "iForms",
+        tagline: "极致精准的表单与权限管理平台。",
+        signInTitle: "登录 iForms",
+        signInSubtitle: "使用 Google 账号登录以填写表单、管理身份组与查看记录。",
+        continueWithGoogle: "使用 Google 账号继续",
+        navForms: "所有表单",
+        navProfile: "个人资料与身份组",
+        navAdmin: "管理员工作室",
+        signOut: "退出登录",
+        language: "语言",
+        welcomeTitle: "完善个人资料",
+        welcomeSubtitle: "请输入您的真实姓名并选择身份组以开始使用。",
+        realNameLabel: "真实姓名",
+        realNamePlaceholder: "例如：陈小明",
+        realNameRequired: "请输入您的真实姓名。",
+        selectRolesLabel: "选择身份组",
+        systemLocked: "系统锁定",
+        baseRoleNote: "基础「User」身份组为默认必备，无法移除或编辑。",
+        rolePasswordPrompt: "请输入身份组密码",
+        verifyAndEquip: "验证并装备",
+        incorrectPassword: "密码错误。",
+        saveProfile: "保存并继续",
+        formsTitle: "可填写的表单",
+        formsSubtitle: "选择下方表单进行浏览与提交回复。",
+        searchForms: "搜索表单...",
+        noFormsTitle: "暂无可用表单",
+        noFormsDesc: "目前没有分配给您或您所属身份组的表单。",
+        statusOpen: "开放中",
+        statusClosed: "已关闭",
+        passwordProtected: "需密码",
+        submittedBadge: "已提交",
+        questionsCount: "题",
+        openForm: "打开表单",
+        formClosedMsg: "此表单目前已关闭。",
+        alreadySubmittedMsg: "您已经提交过此表单。",
+        unlockFormTitle: "需要表单密码",
+        unlockFormDesc: "请输入密码以解锁并查看此表单。",
+        unlockBtn: "解锁表单",
+        backToForms: "返回表单列表",
+        progressLabel: "完成进度",
+        requiredField: "必填",
+        submitResponse: "提交回复",
+        submitting: "提交中...",
+        missingRequired: "请填写所有必填字段。",
+        invalidUrl: "请输入有效的网址（以 http:// 或 https:// 开头）。",
+        submittedTitle: "已收到您的回复",
+        submittedDesc: "感谢填写！您的回复已安全保存。",
+        submitAnother: "提交另一份回复",
+        profileTitle: "个人资料与身份组",
+        profileSubtitle: "管理您的界面语言与已装备的身份组。",
+        accountInfo: "账号信息",
+        equippedRoles: "已装备的身份组",
+        availableRoles: "可选择的身份组",
+        equip: "装备",
+        unequip: "卸下",
+        roleEquipped: "已装备身份组。",
+        roleUnequipped: "已移除身份组。",
+        bannedTitle: "账号已被停权",
+        bannedDesc: "您的账号目前无法访问 iForms。",
+        banReasonLabel: "停权原因",
+        noReasonProvided: "管理员未提供具体原因。",
+        adminUnlockTitle: "管理员工作室",
+        adminUnlockDesc: "请输入管理员密码以管理表单、回复分析、身份组与用户。",
+        adminPasswordPlaceholder: "输入管理员密码",
+        unlockAdminBtn: "解锁管理员工作室",
+        lockAdmin: "锁定管理员",
+        tabForms: "表单与构建器",
+        tabResponses: "回复数据分析",
+        tabRoles: "身份组管理",
+        tabUsers: "用户与封禁",
+        createForm: "新建表单",
+        editForm: "编辑",
+        duplicateForm: "复制",
+        deleteForm: "删除",
+        responsesLabel: "条回复",
+        builderTitle: "表单构建器",
+        saveForm: "保存表单",
+        previewForm: "实时预览",
+        cancel: "取消",
+        formTitleLabel: "表单标题",
+        formDescLabel: "表单说明",
+        accentColorLabel: "主题强调色",
+        formStatusLabel: "表单状态",
+        allowMultipleLabel: "允许重复提交",
+        formPasswordLabel: "表单密码（选填）",
+        formPasswordPlaceholder: "留空则不设密码",
+        allowedRolesLabel: "限制可查看身份组（选填）",
+        allowedUsersLabel: "限制特定用户（选填）",
+        allUsersCanView: "留空代表所有用户皆可查看。",
+        addQuestion: "添加题目",
+        questionTitlePlaceholder: "输入题目标题...",
+        questionHelperPlaceholder: "辅助说明（选填）...",
+        optionsLabel: "选项",
+        addOption: "添加选项",
+        minLabel: "最小值",
+        maxLabel: "最大值",
+        stepLabel: "步进值",
+        lowLabel: "低分标签",
+        highLabel: "高分标签",
+        qt_single: "单选题",
+        qt_multiple: "多选题",
+        qt_short: "简答题",
+        qt_long: "详答题",
+        qt_number: "数字选择",
+        qt_rating: "星级评分",
+        qt_scale: "线性刻度",
+        qt_dropdown: "下拉选择",
+        qt_datetime: "日期与时间",
+        qt_url: "网址链接",
+        qt_section: "区段标题",
+        selectFormToAnalyze: "选择表单以查看回复",
+        subSummary: "统计摘要",
+        subIndividual: "个别回复",
+        subTable: "数据表与导出 CSV",
+        exportCsv: "导出 CSV",
+        totalResponses: "总回复数",
+        noResponsesYet: "此表单暂无任何回复。",
+        deleteResponse: "删除此回复",
+        createRole: "新建身份组",
+        roleNameLabel: "身份组名称",
+        roleColorLabel: "标签颜色",
+        rolePasswordLabel: "身份组密码（选填）",
+        rolePasswordHint: "若设置密码，用户加入或装备时须输入密码验证。",
+        protectedBadge: "需密码验证",
+        openRoleBadge: "自由领取",
+        searchUsers: "搜索用户姓名或邮箱...",
+        manageRoles: "身份组",
+        banUser: "封禁",
+        unbanUser: "解除封禁",
+        bannedBadge: "已封禁",
+        activeBadge: "正常",
+        banModalTitle: "封禁用户",
+        banReasonPlaceholder: "输入封禁原因（选填）...",
+        confirmBan: "确认封禁",
+        confirmDelete: "确认删除",
+        confirm: "确认",
+        close: "关闭",
+        save: "保存",
+        selectOption: "请选择一个选项...",
+        noneSelected: "未选择"
+      },
+      ja: {
+        appName: "iForms",
+        tagline: "洗練された次世代フォームプラットフォーム。",
+        signInTitle: "iForms にログイン",
+        signInSubtitle: "Googleアカウントでログインしてフォームの回答やロールを管理します。",
+        continueWithGoogle: "Google で続行",
+        navForms: "フォーム一覧",
+        navProfile: "プロフィールとロール",
+        navAdmin: "管理スタジオ",
+        signOut: "ログアウト",
+        language: "言語",
+        welcomeTitle: "プロフィールの設定",
+        welcomeSubtitle: "本名を入力し、ロールを選択して開始してください。",
+        realNameLabel: "本名",
+        realNamePlaceholder: "例：山田 太郎",
+        realNameRequired: "本名を入力してください。",
+        selectRolesLabel: "ロールを選択",
+        systemLocked: "システム固定",
+        baseRoleNote: "基本の User ロールは常に装備され、削除できません。",
+        rolePasswordPrompt: "ロールパスワードを入力",
+        verifyAndEquip: "確認して装備",
+        incorrectPassword: "パスワードが正しくありません。",
+        saveProfile: "保存して続行",
+        formsTitle: "利用可能なフォーム",
+        formsSubtitle: "回答するフォームを選択してください。",
+        searchForms: "フォームを検索...",
+        noFormsTitle: "利用可能なフォームがありません",
+        noFormsDesc: "現在アクセス可能なフォームはありません。",
+        statusOpen: "受付中",
+        statusClosed: "終了",
+        passwordProtected: "パスワード",
+        submittedBadge: "回答済",
+        questionsCount: "問",
+        openForm: "フォームを開く",
+        formClosedMsg: "このフォームは現在受付を終了しています。",
+        alreadySubmittedMsg: "このフォームには既に回答済みです。",
+        unlockFormTitle: "パスワードが必要です",
+        unlockFormDesc: "フォームにアクセスするにはパスワードを入力してください。",
+        unlockBtn: "ロック解除",
+        backToForms: "一覧に戻る",
+        progressLabel: "進捗",
+        requiredField: "必須",
+        submitResponse: "回答を送信",
+        submitting: "送信中...",
+        missingRequired: "すべての必須項目を入力してください。",
+        invalidUrl: "有効なURL（http:// または https://）を入力してください。",
+        submittedTitle: "回答を受け付けました",
+        submittedDesc: "ご回答ありがとうございます。正常に保存されました。",
+        submitAnother: "別の回答を送信",
+        profileTitle: "プロフィールとロール",
+        profileSubtitle: "言語設定と装備中のロールを管理します。",
+        accountInfo: "アカウント情報",
+        equippedRoles: "装備中のロール",
+        availableRoles: "利用可能なオプションロール",
+        equip: "装備",
+        unequip: "解除",
+        roleEquipped: "ロールを装備しました。",
+        roleUnequipped: "ロールを解除しました。",
+        bannedTitle: "アカウントが停止されています",
+        bannedDesc: "このアカウントは iForms へのアクセスが制限されています。",
+        banReasonLabel: "理由",
+        noReasonProvided: "管理者からの理由は記載されていません。",
+        adminUnlockTitle: "管理スタジオ",
+        adminUnlockDesc: "管理者パスワードを入力してフォームやユーザーを管理します。",
+        adminPasswordPlaceholder: "管理者パスワード",
+        unlockAdminBtn: "管理スタジオを開く",
+        lockAdmin: "管理者をロック",
+        tabForms: "フォーム作成",
+        tabResponses: "回答分析",
+        tabRoles: "ロール管理",
+        tabUsers: "ユーザーとBAN",
+        createForm: "新規フォーム作成",
+        editForm: "編集",
+        duplicateForm: "複製",
+        deleteForm: "削除",
+        responsesLabel: "件の回答",
+        builderTitle: "フォームビルダー",
+        saveForm: "フォームを保存",
+        previewForm: "プレビュー",
+        cancel: "キャンセル",
+        formTitleLabel: "フォームタイトル",
+        formDescLabel: "説明",
+        accentColorLabel: "アクセントカラー",
+        formStatusLabel: "ステータス",
+        allowMultipleLabel: "複数回の回答を許可",
+        formPasswordLabel: "フォームパスワード（任意）",
+        formPasswordPlaceholder: "空欄の場合はパスワードなし",
+        allowedRolesLabel: "許可するロール（任意）",
+        allowedUsersLabel: "許可するユーザー（任意）",
+        allUsersCanView: "空欄の場合、全ユーザーが閲覧できます。",
+        addQuestion: "質問を追加",
+        questionTitlePlaceholder: "質問のタイトル...",
+        questionHelperPlaceholder: "補足説明（任意）...",
+        optionsLabel: "選択肢",
+        addOption: "選択肢を追加",
+        minLabel: "最小",
+        maxLabel: "最大",
+        stepLabel: "刻み幅",
+        lowLabel: "最小ラベル",
+        highLabel: "最大ラベル",
+        qt_single: "単一選択",
+        qt_multiple: "複数選択",
+        qt_short: "短文回答",
+        qt_long: "長文回答",
+        qt_number: "数値選択",
+        qt_rating: "星評価",
+        qt_scale: "均等目盛",
+        qt_dropdown: "プルダウン",
+        qt_datetime: "日時",
+        qt_url: "URL / リンク",
+        qt_section: "セクション見出し",
+        selectFormToAnalyze: "分析するフォームを選択",
+        subSummary: "サマリー分析",
+        subIndividual: "個別回答",
+        subTable: "テーブルとCSV出力",
+        exportCsv: "CSV出力",
+        totalResponses: "総回答数",
+        noResponsesYet: "このフォームにはまだ回答がありません。",
+        deleteResponse: "回答を削除",
+        createRole: "ロール作成",
+        roleNameLabel: "ロール名",
+        roleColorLabel: "バッジカラー",
+        rolePasswordLabel: "ロールパスワード（任意）",
+        rolePasswordHint: "設定すると、装備時にパスワード入力が必要になります。",
+        protectedBadge: "パスワード保護",
+        openRoleBadge: "オープン",
+        searchUsers: "名前またはメールで検索...",
+        manageRoles: "ロール",
+        banUser: "BAN",
+        unbanUser: "BAN解除",
+        bannedBadge: "停止中",
+        activeBadge: "有効",
+        banModalTitle: "ユーザーをBAN",
+        banReasonPlaceholder: "停止理由を入力（任意）...",
+        confirmBan: "BANを実行",
+        confirmDelete: "削除を確認",
+        confirm: "確認",
+        close: "閉じる",
+        save: "保存",
+        selectOption: "選択してください...",
+        noneSelected: "未選択"
+      }
+    };
+
+    const LANG_OPTIONS = [
+      { code: "en", label: "English" },
+      { code: "zh-TW", label: "繁體中文" },
+      { code: "zh-CN", label: "简体中文" },
+      { code: "ja", label: "日本語" }
+    ];
+
+    const ACCENT_SWATCHES = [
+      "#141417", "#1C4ED8", "#0F766E", "#15803D", "#B45309", "#BE123C", "#6D28D9", "#334155"
+    ];
+
+    const QUESTION_TYPES = [
+      { id: "single", icon: "radio" },
+      { id: "multiple", icon: "check" },
+      { id: "short", icon: "text" },
+      { id: "long", icon: "align" },
+      { id: "number", icon: "hash" },
+      { id: "rating", icon: "star" },
+      { id: "scale", icon: "sliders" },
+      { id: "dropdown", icon: "chevron" },
+      { id: "datetime", icon: "calendar" },
+      { id: "url", icon: "link" },
+      { id: "section", icon: "heading" }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: localStorage.getItem("iforms_lang") || "en",
+      authReady: false,
+      firebaseUser: null,
+      userProfile: null, // Firestore users/{uid}
+      roles: [],         // Firestore roles
+      forms: [],         // Firestore forms
+      responses: [],     // Firestore responses
+      allUsers: [],      // Firestore users (for admin)
+
+      // Navigation
+      activeTab: "forms", // 'forms' | 'profile' | 'admin'
+      mobileMenuOpen: false,
+      adminUnlocked: sessionStorage.getItem("iforms_admin_unlocked") === "1",
+      adminSubTab: "forms", // 'forms' | 'responses' | 'roles' | 'users'
+
+      // Forms View
+      formSearch: "",
+      activeFormId: null, // Currently filling form
+      formAnswers: {},
+      formSubmittedSuccess: false,
+      formSubmitting: false,
+
+      // Builder View
+      editingForm: null, // null when not in builder, or form object
+
+      // Analytics View
+      selectedAnalyticsFormId: null,
+      analyticsSubTab: "summary", // 'summary' | 'individual' | 'table'
+      individualIndex: 0,
+
+      // Users View
+      userSearch: "",
+
+      // Onboarding
+      onboardingRealName: "",
+      onboardingRoles: ["user"],
+      onboardingPasswordRole: null, // role object currently prompting password
+
+      // Dropdown UI state
+      openDropdownId: null
+    };
+
+    let unsubscribers = [];
+
+    // Helper: Translation lookup
+    function t(key) {
+      return (TRANSLATIONS[state.lang] && TRANSLATIONS[state.lang][key]) || TRANSLATIONS.en[key] || key;
+    }
+
+    // Helper: Escape HTML to prevent XSS
+    function esc(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Helper: Unique ID
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    // Helper: Format Timestamp
+    function formatTime(ts) {
+      if (!ts) return "—";
+      const d = ts.toDate ? ts.toDate() : new Date(ts);
+      if (isNaN(d.getTime())) return "—";
+      return d.toLocaleString(state.lang === "en" ? "en-US" : state.lang, {
+        year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    // =========================================================================
+    // 4. TOAST & CUSTOM MODAL SYSTEM (Zero native alert/confirm/prompt)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      const colors = {
+        info: "bg-ink text-white border-ink",
+        success: "bg-emerald-700 text-white border-emerald-800",
+        error: "bg-rose-700 text-white border-rose-800",
+        warning: "bg-amber-600 text-white border-amber-700"
+      };
+      el.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-elevated text-sm font-medium animate-fade-up ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${esc(message)}</span>`;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        el.style.transition = "all 0.2s ease";
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openModal(htmlContent, { maxWidth = "max-w-md", closable = true } = {}) {
+      const root = document.getElementById("modal-root");
+      root.innerHTML = `
+        <div id="modal-backdrop" class="fixed inset-0 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
+          <div class="bg-surface border border-hairline rounded-2xl shadow-popover w-full ${maxWidth} animate-scale-in my-auto overflow-hidden">
+            ${htmlContent}
+          </div>
+        </div>
+      `;
+      if (closable) {
+        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "modal-backdrop") closeModal();
+        });
+      }
+    }
+
+    function closeModal() {
+      document.getElementById("modal-root").innerHTML = "";
+    }
+
+    function showConfirmModal({ title, message, confirmText, danger = false, onConfirm }) {
+      openModal(`
+        <div class="p-6">
+          <h3 class="text-lg font-bold text-ink">${esc(title)}</h3>
+          <p class="mt-2 text-sm text-muted leading-relaxed">${esc(message)}</p>
+          <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl border border-hairline text-sm font-semibold text-ink hover:bg-canvas transition">${esc(t("cancel"))}</button>
+            <button id="modal-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white transition ${danger ? "bg-rose-600 hover:bg-rose-700" : "bg-ink hover:bg-ink/90"}">${esc(confirmText || t("confirm"))}</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("modal-cancel-btn").onclick = closeModal;
+      document.getElementById("modal-ok-btn").onclick = async () => {
+        closeModal();
+        await onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 5. FIREBASE REAL-TIME SYNC & SYSTEM ROLE BOOTSTRAP
+    // =========================================================================
+    function clearListeners() {
+      unsubscribers.forEach(fn => { try { fn(); } catch (_) {} });
+      unsubscribers = [];
+    }
+
+    async function ensureSystemUserRole() {
+      try {
+        const ref = doc(db, "roles", "user");
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, {
+            id: "user",
+            name: "User",
+            color: "#334155",
+            password: "",
+            isSystemDefault: true,
+            createdAt: serverTimestamp()
+          });
+        }
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    }
+
+    let firestoreErrorShown = false;
+    function handleFirestoreError(err) {
+      console.error("Firestore error:", err);
+      if (err && err.code === "permission-denied" && !firestoreErrorShown) {
+        firestoreErrorShown = true;
+        openModal(`
+          <div class="p-6">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-ink">Firestore Security Rules Needed</h3>
+            <p class="mt-2 text-sm text-muted leading-relaxed">
+              Your Firebase project blocked read/write access. In Firebase Console → <strong>Firestore Database → Rules</strong>, allow authenticated users to read/write:
+            </p>
+            <pre class="mt-3 p-3 rounded-xl bg-canvas border border-hairline text-xs font-mono text-ink overflow-x-auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</pre>
+            <div class="mt-5 flex justify-end">
+              <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl bg-ink text-white text-sm font-semibold">${esc(t("close"))}</button>
+            </div>
+          </div>
+        `, { maxWidth: "max-w-lg" });
+      }
+    }
+
+    function startRealtimeListeners(user) {
+      clearListeners();
+
+      // 1. Current user profile
+      unsubscribers.push(onSnapshot(doc(db, "users", user.uid), async (snap) => {
+        if (snap.exists()) {
+          state.userProfile = { id: snap.id, ...snap.data() };
+          if (state.userProfile.language && TRANSLATIONS[state.userProfile.language]) {
+            state.lang = state.userProfile.language;
+            localStorage.setItem("iforms_lang", state.lang);
+          }
+          // Ensure base 'user' role is always present
+          if (!Array.isArray(state.userProfile.roles) || !state.userProfile.roles.includes("user")) {
+            const fixedRoles = Array.from(new Set(["user", ...(state.userProfile.roles || [])]));
+            updateDoc(doc(db, "users", user.uid), { roles: fixedRoles }).catch(() => {});
+          }
+        } else {
+          // Initialize new user doc (without realName yet -> triggers onboarding)
+          const newUser = {
+            uid: user.uid,
+            email: user.email || "",
+            photoURL: user.photoURL || "",
+            realName: "",
+            roles: ["user"],
+            banned: false,
+            banReason: "",
+            language: state.lang,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          };
+          await setDoc(doc(db, "users", user.uid), newUser);
+        }
+        render();
+      }, handleFirestoreError));
+
+      // 2. Roles collection
+      unsubscribers.push(onSnapshot(collection(db, "roles"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        // Always ensure system 'user' role is first
+        list.sort((a, b) => (a.id === "user" ? -1 : b.id === "user" ? 1 : (a.name || "").localeCompare(b.name || "")));
+        state.roles = list;
+        render();
+      }, handleFirestoreError));
+
+      // 3. Forms collection
+      unsubscribers.push(onSnapshot(collection(db, "forms"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => {
+          const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return tb - ta;
+        });
+        state.forms = list;
+        if (!state.selectedAnalyticsFormId && list.length > 0) {
+          state.selectedAnalyticsFormId = list[0].id;
+        }
+        render();
+      }, handleFirestoreError));
+
+      // 4. Responses collection
+      unsubscribers.push(onSnapshot(collection(db, "responses"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => {
+          const ta = a.submittedAt?.toMillis ? a.submittedAt.toMillis() : 0;
+          const tb = b.submittedAt?.toMillis ? b.submittedAt.toMillis() : 0;
+          return tb - ta;
+        });
+        state.responses = list;
+        render();
+      }, handleFirestoreError));
+
+      // 5. All users collection
+      unsubscribers.push(onSnapshot(collection(db, "users"), (snap) => {
+        state.allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, handleFirestoreError));
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      state.authReady = true;
+      state.firebaseUser = user;
+      if (user) {
+        await ensureSystemUserRole();
+        startRealtimeListeners(user);
+      } else {
+        clearListeners();
+        state.userProfile = null;
+        state.activeFormId = null;
+        state.editingForm = null;
+      }
+      render();
+    });
+
+    // =========================================================================
+    // 6. AUTHENTICATION & LANGUAGE ACTIONS
+    // =========================================================================
+    async function handleGoogleLogin() {
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        console.error("Auth error:", err);
+        if (err.code === "auth/unauthorized-domain") {
+          openModal(`
+            <div class="p-6">
+              <h3 class="text-lg font-bold text-ink">Authorized Domain Required</h3>
+              <p class="mt-2 text-sm text-muted leading-relaxed">
+                This domain (<code class="font-mono text-ink bg-canvas px-1.5 py-0.5 rounded">${esc(window.location.hostname || "localhost")}</code>) is not yet authorized in Firebase Auth.
+              </p>
+              <p class="mt-2 text-sm text-muted leading-relaxed">
+                Go to <strong>Firebase Console → Authentication → Settings → Authorized domains</strong> and add your GitHub Pages domain.
+              </p>
+              <div class="mt-5 flex justify-end">
+                <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl bg-ink text-white text-sm font-semibold">${esc(t("close"))}</button>
+              </div>
+            </div>
+          `);
+        } else if (err.code === "auth/popup-blocked") {
+          showToast("Popup was blocked by your browser. Please allow popups and try again.", "warning");
+        } else if (err.code !== "auth/popup-closed-by-user") {
+          showToast(err.message || "Sign in failed.", "error");
+        }
+      }
+    }
+
+    async function handleSignOut() {
+      await signOut(auth);
+      state.adminUnlocked = false;
+      sessionStorage.removeItem("iforms_admin_unlocked");
+      showToast(t("signOut"), "info");
+    }
+
+    async function setLanguage(langCode) {
+      state.lang = langCode;
+      localStorage.setItem("iforms_lang", langCode);
+      state.openDropdownId = null;
+      if (state.firebaseUser && state.userProfile) {
+        updateDoc(doc(db, "users", state.firebaseUser.uid), {
+          language: langCode,
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 7. PERMISSIONS & HELPERS
+    // =========================================================================
+    function getRoleById(roleId) {
+      return state.roles.find(r => r.id === roleId) || { id: roleId, name: roleId === "user" ? "User" : roleId, color: "#334155", isSystemDefault: roleId === "user" };
+    }
+
+    function canUserViewForm(form) {
+      if (!state.userProfile) return false;
+      const allowedUsers = form.allowedUsers || [];
+      const allowedRoles = form.allowedRoles || [];
+      if (allowedUsers.length === 0 && allowedRoles.length === 0) return true;
+      const userRoles = state.userProfile.roles || ["user"];
+      const matchUser = allowedUsers.includes(state.userProfile.uid);
+      const matchRole = allowedRoles.some(rId => userRoles.includes(rId));
+      return matchUser || matchRole;
+    }
+
+    function hasUserSubmittedForm(formId) {
+      if (!state.userProfile) return false;
+      return state.responses.some(r => r.formId === formId && r.userId === state.userProfile.uid);
+    }
+
+    function getFormResponses(formId) {
+      return state.responses.filter(r => r.formId === formId);
+    }
+
+    // =========================================================================
+    // 8. SVG ICONS HELPER
+    // =========================================================================
+    function icon(name, cls = "w-4 h-4") {
+      const paths = {
+        forms: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>`,
+        user: `<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>`,
+        lock: `<path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>`,
+        unlock: `<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>`,
+        globe: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/>`,
+        plus: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>`,
+        trash: `<path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>`,
+        chevronDown: `<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>`,
+        arrowLeft: `<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>`,
+        check: `<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>`,
+        menu: `<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>`,
+        x: `<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>`,
+        logout: `<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>`,
+        copy: `<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/>`,
+        eye: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>`,
+        download: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>`,
+        ban: `<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>`,
+        search: `<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>`
+      };
+      return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${paths[name] || ""}</svg>`;
+    }
+
+    // Custom Language Dropdown Component
+    function renderLanguageSwitcher(dropdownId = "lang-dd") {
+      const current = LANG_OPTIONS.find(l => l.code === state.lang) || LANG_OPTIONS[0];
+      const isOpen = state.openDropdownId === dropdownId;
+      return `
+        <div class="relative inline-block text-left" data-dropdown-container>
+          <button type="button" data-toggle-dropdown="${dropdownId}" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-hairline bg-surface hover:bg-canvas text-xs font-semibold text-ink transition">
+            ${icon("globe", "w-3.5 h-3.5 text-muted")}
+            <span>${esc(current.label)}</span>
+            ${icon("chevronDown", `w-3.5 h-3.5 text-muted transition-transform ${isOpen ? "rotate-180" : ""}`)}
+          </button>
+          ${isOpen ? `
+            <div class="absolute right-0 mt-1.5 w-40 rounded-xl bg-surface border border-hairline shadow-popover py-1 z-50 animate-scale-in">
+              ${LANG_OPTIONS.map(opt => `
+                <button type="button" data-set-lang="${opt.code}" class="w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-canvas transition ${opt.code === state.lang ? "text-cobalt font-semibold" : "text-ink"}">
+                  <span>${esc(opt.label)}</span>
+                  ${opt.code === state.lang ? icon("check", "w-3.5 h-3.5 text-cobalt") : ""}
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. VIEW RENDERERS
+    // =========================================================================
+
+    // 9A. LOGIN SCREEN
+    function renderLoginScreen() {
+      return `
+        <div class="min-h-screen flex flex-col bg-canvas">
+          <header class="w-full max-w-5xl mx-auto px-6 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center font-extrabold text-base tracking-tight">iF</div>
+              <span class="font-bold text-lg tracking-tight text-ink">${esc(t("appName"))}</span>
+            </div>
+            ${renderLanguageSwitcher("login-lang")}
+          </header>
+
+          <main class="flex-1 flex items-center justify-center p-6">
+            <div class="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-card p-8 sm:p-10 animate-fade-up">
+              <div class="w-12 h-12 rounded-2xl bg-ink text-white flex items-center justify-center font-extrabold text-xl tracking-tight mb-6">
+                iF
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight text-ink">${esc(t("signInTitle"))}</h1>
+              <p class="mt-2 text-sm text-muted leading-relaxed">${esc(t("signInSubtitle"))}</p>
+
+              <button id="google-login-btn" class="mt-8 w-full flex items-center justify-center gap-3 px-4 py-3.5 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm transition shadow-sm active:scale-[0.99]">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                  <path fill="#FFFFFF" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+                </svg>
+                <span>${esc(t("continueWithGoogle"))}</span>
+              </button>
+
+              <p class="mt-6 text-center text-xs text-muted">${esc(t("tagline"))}</p>
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    // 9B. BANNED SCREEN
+    function renderBannedScreen() {
+      const reason = state.userProfile?.banReason || t("noReasonProvided");
+      return `
+        <div class="min-h-screen flex items-center justify-center p-6 bg-canvas">
+          <div class="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-card p-8 text-center animate-fade-up">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mb-5">
+              ${icon("ban", "w-6 h-6")}
+            </div>
+            <h1 class="text-xl font-extrabold text-ink">${esc(t("bannedTitle"))}</h1>
+            <p class="mt-2 text-sm text-muted">${esc(t("bannedDesc"))}</p>
+            <div class="mt-5 p-4 rounded-xl bg-canvas border border-hairline text-left">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-muted">${esc(t("banReasonLabel"))}</div>
+              <div class="mt-1 text-sm font-medium text-ink">${esc(reason)}</div>
+            </div>
+            <button id="banned-signout-btn" class="mt-6 w-full px-4 py-2.5 rounded-xl border border-hairline bg-surface hover:bg-canvas text-sm font-semibold text-ink transition">
+              ${esc(t("signOut"))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 9C. ONBOARDING SCREEN (Mandatory Real Name + Role Selection)
+    function renderOnboardingScreen() {
+      const optionalRoles = state.roles.filter(r => r.id !== "user");
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-canvas">
+          <div class="w-full max-w-lg bg-surface border border-hairline rounded-2xl shadow-card p-6 sm:p-8 animate-fade-up">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center font-extrabold text-sm">iF</div>
+                <span class="font-bold text-ink">${esc(t("appName"))}</span>
+              </div>
+              ${renderLanguageSwitcher("onboard-lang")}
+            </div>
+
+            <h1 class="text-2xl font-extrabold tracking-tight text-ink">${esc(t("welcomeTitle"))}</h1>
+            <p class="mt-1.5 text-sm text-muted">${esc(t("welcomeSubtitle"))}</p>
+
+            <div class="mt-6 space-y-5">
+              <!-- Real Name Input -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-2">${esc(t("realNameLabel"))} <span class="text-rose-600">*</span></label>
+                <input id="onboard-realname" type="text" value="${esc(state.onboardingRealName)}" placeholder="${esc(t("realNamePlaceholder"))}"
+                  class="w-full px-4 py-3 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink focus-ring transition" />
+              </div>
+
+              <!-- Role Selection -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-2">${esc(t("selectRolesLabel"))}</label>
+                <p class="text-xs text-muted mb-3">${esc(t("baseRoleNote"))}</p>
+
+                <div class="space-y-2">
+                  <!-- Locked System User Role -->
+                  <div class="flex items-center justify-between p-3 rounded-xl border border-ink/20 bg-canvas/70">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+                      <span class="text-sm font-semibold text-ink">User</span>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-ink text-white">${esc(t("systemLocked"))}</span>
+                  </div>
+
+                  <!-- Optional Roles -->
+                  ${optionalRoles.map(role => {
+                    const equipped = state.onboardingRoles.includes(role.id);
+                    const isPrompting = state.onboardingPasswordRole && state.onboardingPasswordRole.id === role.id;
+                    return `
+                      <div class="rounded-xl border ${equipped ? "border-cobalt bg-blue-50/40" : "border-hairline bg-surface"} p-3 transition">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full" style="background:${esc(role.color || "#1C4ED8")}"></span>
+                            <span class="text-sm font-semibold text-ink">${esc(role.name)}</span>
+                            ${role.password ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">${icon("lock", "w-3 h-3")}</span>` : ""}
+                          </div>
+                          <button type="button" data-onboard-toggle-role="${esc(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${equipped ? "bg-cobalt text-white" : "border border-hairline text-ink hover:bg-canvas"}">
+                            ${equipped ? esc(t("unequip")) : esc(t("equip"))}
+                          </button>
+                        </div>
+                        ${isPrompting ? `
+                          <div class="mt-3 pt-3 border-t border-hairline flex items-center gap-2">
+                            <input id="onboard-role-pw" type="password" placeholder="${esc(t("rolePasswordPrompt"))}" class="flex-1 px-3 py-2 rounded-lg border border-hairline text-xs focus-ring" />
+                            <button type="button" id="onboard-role-pw-verify" class="px-3 py-2 rounded-lg bg-ink text-white text-xs font-semibold">${esc(t("verifyAndEquip"))}</button>
+                          </div>
+                        ` : ""}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-8 flex items-center justify-between gap-3">
+              <button id="onboard-signout" class="text-xs font-semibold text-muted hover:text-ink transition">${esc(t("signOut"))}</button>
+              <button id="onboard-save-btn" class="px-6 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white text-sm font-semibold transition shadow-sm">
+                ${esc(t("saveProfile"))}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 9D. MAIN SHELL (Sidebar + Main Content)
+    function renderMainShell() {
+      const user = state.userProfile;
+      const initials = (user.realName || user.email || "U").slice(0, 2).toUpperCase();
+
+      const navItems = [
+        { id: "forms", label: t("navForms"), icon: "forms" },
+        { id: "profile", label: t("navProfile"), icon: "user" },
+        { id: "admin", label: t("navAdmin"), icon: state.adminUnlocked ? "unlock" : "lock" }
+      ];
+
+      let mainContent = "";
+      if (state.activeTab === "forms") {
+        mainContent = state.activeFormId ? renderFormResponder() : renderFormsList();
+      } else if (state.activeTab === "profile") {
+        mainContent = renderProfileView();
+      } else if (state.activeTab === "admin") {
+        mainContent = state.adminUnlocked ? renderAdminStudio() : renderAdminLockScreen();
+      }
+
+      return `
+        <div class="min-h-screen flex bg-canvas">
+          <!-- Mobile Sidebar Backdrop -->
+          ${state.mobileMenuOpen ? `<div id="mobile-backdrop" class="fixed inset-0 bg-ink/30 z-40 lg:hidden"></div>` : ""}
+
+          <!-- Persistent Left Sidebar -->
+          <aside class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-surface border-r border-hairline flex flex-col justify-between transition-transform duration-200 ${state.mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}">
+            <div class="p-5">
+              <!-- Brand -->
+              <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center font-extrabold text-sm tracking-tight">iF</div>
+                  <span class="font-extrabold text-lg tracking-tight text-ink">${esc(t("appName"))}</span>
+                </div>
+                <button id="close-mobile-menu" class="lg:hidden p-1.5 rounded-lg text-muted hover:bg-canvas">
+                  ${icon("x", "w-5 h-5")}
+                </button>
+              </div>
+
+              <!-- Navigation -->
+              <nav class="space-y-1">
+                ${navItems.map(item => {
+                  const active = state.activeTab === item.id;
+                  return `
+                    <button data-nav-tab="${item.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${active ? "bg-ink text-white shadow-sm" : "text-muted hover:text-ink hover:bg-canvas"}">
+                      ${icon(item.icon, "w-4 h-4")}
+                      <span>${esc(item.label)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </nav>
+            </div>
+
+            <!-- Sidebar Footer: Language + User Chip -->
+            <div class="p-4 border-t border-hairline space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-semibold text-muted">${esc(t("language"))}</span>
+                ${renderLanguageSwitcher("sidebar-lang")}
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-canvas border border-hairline flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${user.photoURL
+                    ? `<img src="${esc(user.photoURL)}" alt="" class="w-8 h-8 rounded-lg object-cover border border-hairline shrink-0" onerror="this.style.display='none'" />`
+                    : `<div class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center text-xs font-bold shrink-0">${esc(initials)}</div>`
+                  }
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-ink truncate">${esc(user.realName)}</div>
+                    <div class="text-[11px] text-muted truncate">${esc(user.email)}</div>
+                  </div>
+                </div>
+                <button id="sidebar-signout" title="${esc(t("signOut"))}" class="p-1.5 rounded-lg text-muted hover:text-rose-600 hover:bg-surface transition shrink-0">
+                  ${icon("logout", "w-4 h-4")}
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Content Area -->
+          <div class="flex-1 flex flex-col min-w-0">
+            <!-- Mobile Header -->
+            <header class="lg:hidden sticky top-0 z-30 bg-surface/90 backdrop-blur border-b border-hairline px-4 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <button id="open-mobile-menu" class="p-2 -ml-1 rounded-xl text-ink hover:bg-canvas">
+                  ${icon("menu", "w-5 h-5")}
+                </button>
+                <span class="font-extrabold text-base tracking-tight text-ink">${esc(t("appName"))}</span>
+              </div>
+              ${renderLanguageSwitcher("mobile-lang")}
+            </header>
+
+            <main class="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+              ${mainContent}
+            </main>
+          </div>
+        </div>
+      `;
+    }
+
+    // 9E. FORMS LIST (Normal User View)
+    function renderFormsList() {
+      const visibleForms = state.forms.filter(f => {
+        if (!canUserViewForm(f)) return false;
+        if (state.formSearch.trim()) {
+          const q = state.formSearch.toLowerCase();
+          return (f.title || "").toLowerCase().includes(q) || (f.description || "").toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      return `
+        <div class="animate-fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">${esc(t("formsTitle"))}</h1>
+              <p class="mt-1 text-sm text-muted">${esc(t("formsSubtitle"))}</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${icon("search", "w-4 h-4")}</span>
+              <input id="forms-search-input" type="text" value="${esc(state.formSearch)}" placeholder="${esc(t("searchForms"))}"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-hairline bg-surface text-sm text-ink focus-ring transition" />
+            </div>
+          </div>
+
+          ${visibleForms.length === 0 ? `
+            <div class="bg-surface border border-hairline rounded-2xl p-12 text-center shadow-card">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-canvas border border-hairline flex items-center justify-center text-muted mb-4">
+                ${icon("forms", "w-6 h-6")}
+              </div>
+              <h3 class="text-base font-bold text-ink">${esc(t("noFormsTitle"))}</h3>
+              <p class="mt-1 text-sm text-muted">${esc(t("noFormsDesc"))}</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${visibleForms.map(form => {
+                const isOpen = form.status !== "closed";
+                const submitted = hasUserSubmittedForm(form.id);
+                const qCount = (form.questions || []).filter(q => q.type !== "section").length;
+                return `
+                  <div class="bg-surface border border-hairline rounded-2xl shadow-card hover:shadow-elevated transition overflow-hidden flex flex-col">
+                    <div class="h-1.5 w-full" style="background:${esc(form.accentColor || "#141417")}"></div>
+                    <div class="p-5 flex-1 flex flex-col">
+                      <div class="flex items-center flex-wrap gap-1.5 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
+                          ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
+                        </span>
+                        ${form.password ? `
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            ${icon("lock", "w-3 h-3")} ${esc(t("passwordProtected"))}
+                          </span>
+                        ` : ""}
+                        ${submitted ? `
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-cobalt border border-blue-200">
+                            ${icon("check", "w-3 h-3")} ${esc(t("submittedBadge"))}
+                          </span>
+                        ` : ""}
+                      </div>
+
+                      <h3 class="text-base font-bold text-ink line-clamp-1">${esc(form.title)}</h3>
+                      <p class="mt-1.5 text-xs text-muted line-clamp-2 flex-1 leading-relaxed">${esc(form.description || "—")}</p>
+
+                      <div class="mt-5 pt-4 border-t border-hairline flex items-center justify-between">
+                        <span class="text-xs font-mono text-muted">${qCount} ${esc(t("questionsCount"))}</span>
+                        <button data-open-form="${esc(form.id)}" class="px-3.5 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition">
+                          ${esc(t("openForm"))}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // 9F. FORM RESPONDER (Custom Inputs for all 11 Question Types)
+    function renderFormResponder() {
+      const form = state.forms.find(f => f.id === state.activeFormId);
+      if (!form) {
+        state.activeFormId = null;
+        return renderFormsList();
+      }
+
+      if (state.formSubmittedSuccess) {
+        return `
+          <div class="max-w-xl mx-auto py-12 animate-fade-up">
+            <div class="bg-surface border border-hairline rounded-2xl shadow-card p-8 sm:p-10 text-center">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mb-5">
+                ${icon("check", "w-7 h-7")}
+              </div>
+              <h2 class="text-2xl font-extrabold text-ink">${esc(t("submittedTitle"))}</h2>
+              <p class="mt-2 text-sm text-muted">${esc(t("submittedDesc"))}</p>
+              <div class="mt-8 flex items-center justify-center gap-3">
+                <button id="responder-back-btn" class="px-5 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink hover:bg-canvas transition">
+                  ${esc(t("backToForms"))}
+                </button>
+                ${form.allowMultipleResponses ? `
+                  <button id="responder-another-btn" class="px-5 py-2.5 rounded-xl bg-ink text-white text-sm font-semibold hover:bg-ink/90 transition">
+                    ${esc(t("submitAnother"))}
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const questions = form.questions || [];
+      const answerable = questions.filter(q => q.type !== "section");
+      const answeredCount = answerable.filter(q => {
+        const v = state.formAnswers[q.id];
+        if (Array.isArray(v)) return v.length > 0;
+        return v !== undefined && v !== null && String(v).trim() !== "";
+      }).length;
+      const pct = answerable.length > 0 ? Math.round((answeredCount / answerable.length) * 100) : 100;
+
+      return `
+        <div class="max-w-2xl mx-auto pb-12 animate-fade-up">
+          <div class="flex items-center justify-between mb-5">
+            <button id="responder-back-btn" class="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink transition">
+              ${icon("arrowLeft", "w-4 h-4")}
+              <span>${esc(t("backToForms"))}</span>
+            </button>
+            <span class="text-xs font-mono font-semibold text-muted">${esc(t("progressLabel"))}: ${pct}%</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="h-1.5 w-full bg-hairline rounded-full overflow-hidden mb-6">
+            <div class="h-full transition-all duration-300 rounded-full" style="width:${pct}%; background:${esc(form.accentColor || "#141417")}"></div>
+          </div>
+
+          <!-- Form Header Card -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card overflow-hidden mb-5">
+            <div class="h-2 w-full" style="background:${esc(form.accentColor || "#141417")}"></div>
+            <div class="p-6 sm:p-8">
+              <h1 class="text-2xl font-extrabold tracking-tight text-ink">${esc(form.title)}</h1>
+              ${form.description ? `<p class="mt-2 text-sm text-muted leading-relaxed whitespace-pre-line">${esc(form.description)}</p>` : ""}
+            </div>
+          </div>
+
+          <!-- Questions -->
+          <div class="space-y-4">
+            ${questions.map((q) => renderResponderQuestion(q, form.accentColor || "#141417")).join("")}
+          </div>
+
+          <!-- Submit Button -->
+          <div class="mt-8 flex items-center justify-end gap-3">
+            <button id="responder-submit-btn" ${state.formSubmitting ? "disabled" : ""} class="px-7 py-3 rounded-xl text-white text-sm font-semibold transition shadow-sm disabled:opacity-60" style="background:${esc(form.accentColor || "#141417")}">
+              ${state.formSubmitting ? esc(t("submitting")) : esc(t("submitResponse"))}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResponderQuestion(q, accent) {
+      const val = state.formAnswers[q.id];
+
+      if (q.type === "section") {
+        return `
+          <div class="pt-4 pb-1 px-1">
+            <h3 class="text-lg font-extrabold text-ink">${esc(q.title)}</h3>
+            ${q.description ? `<p class="mt-1 text-sm text-muted">${esc(q.description)}</p>` : ""}
+          </div>
+        `;
+      }
+
+      let inputHtml = "";
+
+      if (q.type === "short") {
+        inputHtml = `<input type="text" data-ans-input="${esc(q.id)}" value="${esc(val || "")}" placeholder="..." class="w-full px-4 py-3 rounded-xl border border-hairline bg-surface text-sm text-ink focus-ring transition" />`;
+      } else if (q.type === "long") {
+        const textVal = val || "";
+        inputHtml = `
+          <div>
+            <textarea rows="4" data-ans-input="${esc(q.id)}" placeholder="..." class="w-full px-4 py-3 rounded-xl border border-hairline bg-surface text-sm text-ink focus-ring transition resize-y">${esc(textVal)}</textarea>
+            <div class="mt-1 text-right text-[11px] font-mono text-muted">${textVal.length} chars</div>
+          </div>
+        `;
+      } else if (q.type === "url") {
+        inputHtml = `<input type="url" data-ans-input="${esc(q.id)}" value="${esc(val || "")}" placeholder="https://example.com" class="w-full px-4 py-3 rounded-xl border border-hairline bg-surface text-sm font-mono text-ink focus-ring transition" />`;
+      } else if (q.type === "datetime") {
+        inputHtml = `<input type="datetime-local" data-ans-input="${esc(q.id)}" value="${esc(val || "")}" class="w-full px-4 py-3 rounded-xl border border-hairline bg-surface text-sm font-mono text-ink focus-ring transition" />`;
+      } else if (q.type === "single") {
+        inputHtml = `
+          <div class="space-y-2">
+            ${(q.options || []).map(opt => {
+              const selected = val === opt;
+              return `
+                <button type="button" data-ans-single="${esc(q.id)}" data-val="${esc(opt)}"
+                  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left text-sm font-medium transition ${selected ? "border-ink bg-canvas/80 text-ink font-semibold" : "border-hairline bg-surface text-ink hover:bg-canvas/50"}">
+                  <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0" style="border-color:${selected ? accent : "#C8C8C0"}">
+                    ${selected ? `<span class="w-2 h-2 rounded-full" style="background:${accent}"></span>` : ""}
+                  </span>
+                  <span>${esc(opt)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (q.type === "multiple") {
+        const arr = Array.isArray(val) ? val : [];
+        inputHtml = `
+          <div class="space-y-2">
+            ${(q.options || []).map(opt => {
+              const checked = arr.includes(opt);
+              return `
+                <button type="button" data-ans-multi="${esc(q.id)}" data-val="${esc(opt)}"
+                  class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left text-sm font-medium transition ${checked ? "border-ink bg-canvas/80 text-ink font-semibold" : "border-hairline bg-surface text-ink hover:bg-canvas/50"}">
+                  <span class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-white" style="border-color:${checked ? accent : "#C8C8C0"}; background:${checked ? accent : "transparent"}">
+                    ${checked ? icon("check", "w-3 h-3") : ""}
+                  </span>
+                  <span>${esc(opt)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (q.type === "number") {
+        const numVal = val !== undefined && val !== "" ? Number(val) : (q.min ?? 0);
+        inputHtml = `
+          <div class="inline-flex items-center gap-2 p-1.5 rounded-xl border border-hairline bg-canvas">
+            <button type="button" data-num-step="${esc(q.id)}" data-dir="-1" class="w-9 h-9 rounded-lg bg-surface border border-hairline hover:bg-canvas text-ink font-bold text-base flex items-center justify-center transition">−</button>
+            <input type="number" data-ans-input="${esc(q.id)}" value="${val !== undefined ? esc(val) : ""}" placeholder="${esc(numVal)}" class="w-24 text-center bg-transparent text-sm font-mono font-semibold text-ink focus:outline-none" />
+            <button type="button" data-num-step="${esc(q.id)}" data-dir="1" class="w-9 h-9 rounded-lg bg-surface border border-hairline hover:bg-canvas text-ink font-bold text-base flex items-center justify-center transition">+</button>
+          </div>
+        `;
+      } else if (q.type === "rating") {
+        const current = Number(val) || 0;
+        inputHtml = `
+          <div class="flex items-center gap-2">
+            ${[1, 2, 3, 4, 5].map(star => `
+              <button type="button" data-ans-single="${esc(q.id)}" data-val="${star}" class="p-1.5 rounded-xl hover:bg-canvas transition">
+                <svg class="w-7 h-7 ${star <= current ? "text-amber-500 fill-amber-500" : "text-hairline fill-transparent"}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/>
+                </svg>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (q.type === "scale") {
+        const min = Number(q.min ?? 1);
+        const max = Number(q.max ?? 5);
+        const nums = [];
+        for (let i = min; i <= max; i++) nums.push(i);
+        inputHtml = `
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${nums.map(n => {
+                const active = Number(val) === n;
+                return `
+                  <button type="button" data-ans-single="${esc(q.id)}" data-val="${n}"
+                    class="w-10 h-10 rounded-xl border text-sm font-mono font-semibold transition ${active ? "text-white border-transparent" : "border-hairline bg-surface text-ink hover:bg-canvas"}"
+                    style="${active ? `background:${accent}` : ""}">
+                    ${n}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${(q.lowLabel || q.highLabel) ? `
+              <div class="mt-2 flex items-center justify-between text-xs text-muted">
+                <span>${esc(q.lowLabel || "")}</span>
+                <span>${esc(q.highLabel || "")}</span>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (q.type === "dropdown") {
+        const ddId = `qdd-${q.id}`;
+        const isOpen = state.openDropdownId === ddId;
+        inputHtml = `
+          <div class="relative" data-dropdown-container>
+            <button type="button" data-toggle-dropdown="${ddId}" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-hairline bg-surface text-sm text-ink hover:bg-canvas/50 transition">
+              <span class="${val ? "text-ink font-medium" : "text-muted"}">${esc(val || t("selectOption"))}</span>
+              ${icon("chevronDown", `w-4 h-4 text-muted transition-transform ${isOpen ? "rotate-180" : ""}`)}
+            </button>
+            ${isOpen ? `
+              <div class="absolute left-0 right-0 mt-1.5 rounded-xl bg-surface border border-hairline shadow-popover py-1.5 z-40 max-h-60 overflow-y-auto animate-scale-in">
+                ${(q.options || []).map(opt => `
+                  <button type="button" data-ans-dropdown="${esc(q.id)}" data-val="${esc(opt)}" class="w-full px-4 py-2.5 text-left text-sm flex items-center justify-between hover:bg-canvas transition ${val === opt ? "font-semibold text-cobalt" : "text-ink"}">
+                    <span>${esc(opt)}</span>
+                    ${val === opt ? icon("check", "w-4 h-4 text-cobalt") : ""}
+                  </button>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-ink">
+                ${esc(q.title)}
+                ${q.required ? `<span class="text-rose-600 ml-1">*</span>` : ""}
+              </h3>
+              ${q.description ? `<p class="mt-1 text-xs text-muted">${esc(q.description)}</p>` : ""}
+            </div>
+          </div>
+          ${inputHtml}
+        </div>
+      `;
+    }
+
+    // 9G. PROFILE & ROLES VIEW
+    function renderProfileView() {
+      const user = state.userProfile;
+      const userRoles = user.roles || ["user"];
+      const optionalRoles = state.roles.filter(r => r.id !== "user");
+
+      return `
+        <div class="max-w-3xl animate-fade-up space-y-6">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">${esc(t("profileTitle"))}</h1>
+            <p class="mt-1 text-sm text-muted">${esc(t("profileSubtitle"))}</p>
+          </div>
+
+          <!-- Account Info -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted mb-4">${esc(t("accountInfo"))}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-3.5 rounded-xl bg-canvas border border-hairline">
+                <div class="text-[11px] font-semibold text-muted">${esc(t("realNameLabel"))}</div>
+                <div class="mt-1 text-sm font-bold text-ink">${esc(user.realName)}</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-canvas border border-hairline">
+                <div class="text-[11px] font-semibold text-muted">Email</div>
+                <div class="mt-1 text-sm font-mono text-ink truncate">${esc(user.email)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Equipped Roles -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted mb-4">${esc(t("equippedRoles"))}</h2>
+            <div class="flex flex-wrap gap-2">
+              ${userRoles.map(rId => {
+                const role = getRoleById(rId);
+                return `
+                  <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-hairline bg-canvas text-xs font-semibold text-ink">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${esc(role.color || "#334155")}"></span>
+                    <span>${esc(role.name)}</span>
+                    ${role.id === "user" ? `<span class="text-[10px] text-muted">(${esc(t("systemLocked"))})</span>` : ""}
+                  </span>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Optional Roles -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted mb-4">${esc(t("availableRoles"))}</h2>
+            ${optionalRoles.length === 0 ? `
+              <p class="text-sm text-muted">—</p>
+            ` : `
+              <div class="space-y-2.5">
+                ${optionalRoles.map(role => {
+                  const equipped = userRoles.includes(role.id);
+                  return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${equipped ? "border-cobalt bg-blue-50/30" : "border-hairline bg-surface"}">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full" style="background:${esc(role.color || "#1C4ED8")}"></span>
+                        <span class="text-sm font-semibold text-ink">${esc(role.name)}</span>
+                        ${role.password ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">${icon("lock", "w-3 h-3")}</span>` : ""}
+                      </div>
+                      <button data-profile-toggle-role="${esc(role.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${equipped ? "border border-hairline bg-surface text-ink hover:bg-canvas" : "bg-ink text-white hover:bg-ink/90"}">
+                        ${equipped ? esc(t("unequip")) : esc(t("equip"))}
+                      </button>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // 9H. ADMIN LOCK SCREEN
+    function renderAdminLockScreen() {
+      return `
+        <div class="max-w-md mx-auto py-12 animate-fade-up">
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-8">
+            <div class="w-12 h-12 rounded-2xl bg-ink text-white flex items-center justify-center mb-5">
+              ${icon("lock", "w-5 h-5")}
+            </div>
+            <h1 class="text-xl font-extrabold text-ink">${esc(t("adminUnlockTitle"))}</h1>
+            <p class="mt-1.5 text-sm text-muted leading-relaxed">${esc(t("adminUnlockDesc"))}</p>
+
+            <form id="admin-unlock-form" class="mt-6 space-y-4">
+              <div class="relative">
+                <input id="admin-pw-input" type="password" placeholder="${esc(t("adminPasswordPlaceholder"))}"
+                  class="w-full px-4 py-3 pr-11 rounded-xl border border-hairline bg-surface text-sm font-mono text-ink focus-ring transition" />
+                <button type="button" id="toggle-admin-pw" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-ink">
+                  ${icon("eye", "w-4 h-4")}
+                </button>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-ink hover:bg-ink/90 text-white text-sm font-semibold transition">
+                ${esc(t("unlockAdminBtn"))}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // 9I. ADMIN STUDIO
+    function renderAdminStudio() {
+      if (state.editingForm) {
+        return renderFormBuilder();
+      }
+
+      const tabs = [
+        { id: "forms", label: t("tabForms") },
+        { id: "responses", label: t("tabResponses") },
+        { id: "roles", label: t("tabRoles") },
+        { id: "users", label: t("tabUsers") }
+      ];
+
+      let content = "";
+      if (state.adminSubTab === "forms") content = renderAdminFormsTab();
+      else if (state.adminSubTab === "responses") content = renderAdminResponsesTab();
+      else if (state.adminSubTab === "roles") content = renderAdminRolesTab();
+      else if (state.adminSubTab === "users") content = renderAdminUsersTab();
+
+      return `
+        <div class="animate-fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">${esc(t("navAdmin"))}</h1>
+            </div>
+            <button id="lock-admin-btn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-hairline bg-surface hover:bg-canvas text-xs font-semibold text-ink transition self-start sm:self-auto">
+              ${icon("lock", "w-3.5 h-3.5")}
+              <span>${esc(t("lockAdmin"))}</span>
+            </button>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-6 border-b border-hairline">
+            ${tabs.map(tab => `
+              <button data-admin-subtab="${tab.id}" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${state.adminSubTab === tab.id ? "bg-ink text-white" : "text-muted hover:text-ink hover:bg-surface"}">
+                ${esc(tab.label)}
+              </button>
+            `).join("")}
+          </div>
+
+          ${content}
+        </div>
+      `;
+    }
+
+    // Admin Sub-tab 1: Forms List
+    function renderAdminFormsTab() {
+      return `
+        <div>
+          <div class="flex justify-end mb-4">
+            <button id="create-new-form-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition shadow-sm">
+              ${icon("plus", "w-4 h-4")}
+              <span>${esc(t("createForm"))}</span>
+            </button>
+          </div>
+
+          ${state.forms.length === 0 ? `
+            <div class="bg-surface border border-hairline rounded-2xl p-12 text-center shadow-card">
+              <p class="text-sm text-muted">${esc(t("noFormsTitle"))}</p>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${state.forms.map(form => {
+                const respCount = getFormResponses(form.id).length;
+                const isOpen = form.status !== "closed";
+                return `
+                  <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                      <div class="w-2.5 h-10 rounded-full shrink-0 mt-0.5" style="background:${esc(form.accentColor || "#141417")}"></div>
+                      <div class="min-w-0">
+                        <div class="flex items-center flex-wrap gap-2">
+                          <h3 class="text-base font-bold text-ink truncate">${esc(form.title)}</h3>
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-canvas text-muted border border-hairline"}">
+                            ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}
+                          </span>
+                          ${form.password ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">${esc(t("passwordProtected"))}</span>` : ""}
+                        </div>
+                        <div class="mt-1 text-xs text-muted font-mono">
+                          ${respCount} ${esc(t("responsesLabel"))} · ${(form.questions || []).length} ${esc(t("questionsCount"))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center flex-wrap gap-2 shrink-0">
+                      <button data-toggle-form-status="${esc(form.id)}" class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas transition">
+                        ${isOpen ? esc(t("statusClosed")) : esc(t("statusOpen"))}
+                      </button>
+                      <button data-edit-form="${esc(form.id)}" class="px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-ink/90 transition">
+                        ${esc(t("editForm"))}
+                      </button>
+                      <button data-dup-form="${esc(form.id)}" title="${esc(t("duplicateForm"))}" class="p-2 rounded-xl border border-hairline text-muted hover:text-ink hover:bg-canvas transition">
+                        ${icon("copy", "w-4 h-4")}
+                      </button>
+                      <button data-del-form="${esc(form.id)}" title="${esc(t("deleteForm"))}" class="p-2 rounded-xl border border-hairline text-muted hover:text-rose-600 hover:bg-rose-50 transition">
+                        ${icon("trash", "w-4 h-4")}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // Admin Form Builder
+    function renderFormBuilder() {
+      const f = state.editingForm;
+      const isOpen = f.status !== "closed";
+      const ddOpen = state.openDropdownId === "builder-add-q";
+
+      return `
+        <div class="max-w-4xl mx-auto pb-16 animate-fade-up">
+          <!-- Top Sticky Action Bar -->
+          <div class="sticky top-0 z-30 bg-canvas/95 backdrop-blur py-3 mb-6 border-b border-hairline flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button id="builder-cancel-btn" class="p-2 rounded-xl border border-hairline bg-surface hover:bg-canvas text-ink transition">
+                ${icon("arrowLeft", "w-4 h-4")}
+              </button>
+              <h1 class="text-lg font-extrabold text-ink">${esc(t("builderTitle"))}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="builder-preview-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-hairline bg-surface hover:bg-canvas text-xs font-semibold text-ink transition">
+                ${icon("eye", "w-3.5 h-3.5")}
+                <span>${esc(t("previewForm"))}</span>
+              </button>
+              <button id="builder-save-btn" class="px-5 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition shadow-sm">
+                ${esc(t("saveForm"))}
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Metadata & Security Card -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6 mb-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("formTitleLabel"))}</label>
+                <input id="b-title" type="text" value="${esc(f.title)}" class="w-full px-4 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink focus-ring" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("formDescLabel"))}</label>
+                <textarea id="b-desc" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-hairline text-sm text-ink focus-ring resize-y">${esc(f.description || "")}</textarea>
+              </div>
+
+              <!-- Accent Swatches -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-2">${esc(t("accentColorLabel"))}</label>
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${ACCENT_SWATCHES.map(c => `
+                    <button type="button" data-b-color="${c}" class="w-7 h-7 rounded-full border-2 transition ${f.accentColor === c ? "border-ink scale-110" : "border-transparent"}" style="background:${c}"></button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <!-- Form Password -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("formPasswordLabel"))}</label>
+                <input id="b-password" type="text" value="${esc(f.password || "")}" placeholder="${esc(t("formPasswordPlaceholder"))}" class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs font-mono text-ink focus-ring" />
+              </div>
+
+              <!-- Toggles -->
+              <div class="flex items-center justify-between p-3 rounded-xl bg-canvas border border-hairline">
+                <span class="text-xs font-semibold text-ink">${esc(t("formStatusLabel"))}: ${isOpen ? esc(t("statusOpen")) : esc(t("statusClosed"))}</span>
+                <button type="button" id="b-toggle-status" class="w-11 h-6 rounded-full transition relative ${isOpen ? "bg-emerald-600" : "bg-hairline"}">
+                  <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${isOpen ? "translate-x-5" : ""}"></span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between p-3 rounded-xl bg-canvas border border-hairline">
+                <span class="text-xs font-semibold text-ink">${esc(t("allowMultipleLabel"))}</span>
+                <button type="button" id="b-toggle-multiple" class="w-11 h-6 rounded-full transition relative ${f.allowMultipleResponses ? "bg-ink" : "bg-hairline"}">
+                  <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${f.allowMultipleResponses ? "translate-x-5" : ""}"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Access Restrictions: Allowed Roles & Specific Users -->
+            <div class="pt-4 border-t border-hairline grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("allowedRolesLabel"))}</label>
+                <p class="text-[11px] text-muted mb-2">${esc(t("allUsersCanView"))}</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${state.roles.map(r => {
+                    const sel = (f.allowedRoles || []).includes(r.id);
+                    return `
+                      <button type="button" data-b-toggle-role="${esc(r.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${sel ? "bg-ink text-white border-ink" : "bg-surface text-ink border-hairline hover:bg-canvas"}">
+                        ${esc(r.name)}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("allowedUsersLabel"))}</label>
+                <p class="text-[11px] text-muted mb-2">${esc(t("allUsersCanView"))}</p>
+                <div class="max-h-28 overflow-y-auto space-y-1 p-2 rounded-xl border border-hairline bg-canvas">
+                  ${state.allUsers.map(u => {
+                    const sel = (f.allowedUsers || []).includes(u.uid);
+                    return `
+                      <button type="button" data-b-toggle-user="${esc(u.uid)}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition ${sel ? "bg-ink text-white font-semibold" : "bg-surface text-ink hover:bg-canvas"}">
+                        <span class="truncate">${esc(u.realName || u.email)}</span>
+                        ${sel ? icon("check", "w-3.5 h-3.5 shrink-0") : ""}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Questions List -->
+          <div class="space-y-4 mb-6">
+            ${(f.questions || []).map((q, idx) => renderBuilderQuestionCard(q, idx, f.questions.length)).join("")}
+          </div>
+
+          <!-- Add Question Custom Dropdown -->
+          <div class="relative inline-block" data-dropdown-container>
+            <button type="button" data-toggle-dropdown="builder-add-q" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition shadow-sm">
+              ${icon("plus", "w-4 h-4")}
+              <span>${esc(t("addQuestion"))}</span>
+              ${icon("chevronDown", "w-3.5 h-3.5")}
+            </button>
+            ${ddOpen ? `
+              <div class="absolute left-0 mt-2 w-60 rounded-2xl bg-surface border border-hairline shadow-popover py-1.5 z-40 grid grid-cols-1 max-h-80 overflow-y-auto animate-scale-in">
+                ${QUESTION_TYPES.map(qt => `
+                  <button type="button" data-b-add-q="${qt.id}" class="w-full px-4 py-2 text-left text-xs font-semibold text-ink hover:bg-canvas transition flex items-center justify-between">
+                    <span>${esc(t("qt_" + qt.id))}</span>
+                    <span class="text-[10px] font-mono text-muted">${qt.id}</span>
+                  </button>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBuilderQuestionCard(q, idx, total) {
+      const hasOptions = ["single", "multiple", "dropdown"].includes(q.type);
+      const hasRange = ["number", "scale"].includes(q.type);
+
+      return `
+        <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-2.5 py-0.5 rounded-lg bg-canvas border border-hairline text-[11px] font-bold text-muted">
+              #${idx + 1} · ${esc(t("qt_" + q.type))}
+            </span>
+            <div class="flex items-center gap-1">
+              <button type="button" data-q-move="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} class="px-2 py-1 rounded-lg border border-hairline text-xs text-muted hover:text-ink disabled:opacity-30">↑</button>
+              <button type="button" data-q-move="${idx}" data-dir="1" ${idx === total - 1 ? "disabled" : ""} class="px-2 py-1 rounded-lg border border-hairline text-xs text-muted hover:text-ink disabled:opacity-30">↓</button>
+              <button type="button" data-q-dup="${idx}" class="p-1.5 rounded-lg border border-hairline text-muted hover:text-ink">${icon("copy", "w-3.5 h-3.5")}</button>
+              <button type="button" data-q-del="${idx}" class="p-1.5 rounded-lg border border-hairline text-muted hover:text-rose-600">${icon("trash", "w-3.5 h-3.5")}</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <input type="text" data-q-field="title" data-q-idx="${idx}" value="${esc(q.title)}" placeholder="${esc(t("questionTitlePlaceholder"))}"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-hairline text-sm font-semibold text-ink focus-ring" />
+            <input type="text" data-q-field="description" data-q-idx="${idx}" value="${esc(q.description || "")}" placeholder="${esc(t("questionHelperPlaceholder"))}"
+              class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs text-muted focus-ring" />
+
+            ${hasOptions ? `
+              <div class="pt-2 space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-muted">${esc(t("optionsLabel"))}</div>
+                ${(q.options || []).map((opt, oIdx) => `
+                  <div class="flex items-center gap-2">
+                    <input type="text" data-q-opt="${idx}" data-opt-idx="${oIdx}" value="${esc(opt)}" class="flex-1 px-3 py-1.5 rounded-lg border border-hairline text-xs text-ink focus-ring" />
+                    <button type="button" data-q-del-opt="${idx}" data-opt-idx="${oIdx}" class="p-1.5 rounded-lg text-muted hover:text-rose-600">${icon("x", "w-3.5 h-3.5")}</button>
+                  </div>
+                `).join("")}
+                <button type="button" data-q-add-opt="${idx}" class="inline-flex items-center gap-1 text-xs font-semibold text-cobalt hover:underline">
+                  ${icon("plus", "w-3.5 h-3.5")} ${esc(t("addOption"))}
+                </button>
+              </div>
+            ` : ""}
+
+            ${hasRange ? `
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                <div>
+                  <label class="block text-[11px] text-muted mb-1">${esc(t("minLabel"))}</label>
+                  <input type="number" data-q-field="min" data-q-idx="${idx}" value="${esc(q.min ?? (q.type === "scale" ? 1 : 0))}" class="w-full px-3 py-1.5 rounded-lg border border-hairline text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-muted mb-1">${esc(t("maxLabel"))}</label>
+                  <input type="number" data-q-field="max" data-q-idx="${idx}" value="${esc(q.max ?? (q.type === "scale" ? 5 : 100))}" class="w-full px-3 py-1.5 rounded-lg border border-hairline text-xs font-mono" />
+                </div>
+                ${q.type === "number" ? `
+                  <div>
+                    <label class="block text-[11px] text-muted mb-1">${esc(t("stepLabel"))}</label>
+                    <input type="number" data-q-field="step" data-q-idx="${idx}" value="${esc(q.step ?? 1)}" class="w-full px-3 py-1.5 rounded-lg border border-hairline text-xs font-mono" />
+                  </div>
+                ` : `
+                  <div>
+                    <label class="block text-[11px] text-muted mb-1">${esc(t("lowLabel"))}</label>
+                    <input type="text" data-q-field="lowLabel" data-q-idx="${idx}" value="${esc(q.lowLabel || "")}" class="w-full px-3 py-1.5 rounded-lg border border-hairline text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-muted mb-1">${esc(t("highLabel"))}</label>
+                    <input type="text" data-q-field="highLabel" data-q-idx="${idx}" value="${esc(q.highLabel || "")}" class="w-full px-3 py-1.5 rounded-lg border border-hairline text-xs" />
+                  </div>
+                `}
+              </div>
+            ` : ""}
+
+            ${q.type !== "section" ? `
+              <div class="pt-3 border-t border-hairline flex items-center justify-end gap-2">
+                <span class="text-xs font-semibold text-muted">${esc(t("requiredField"))}</span>
+                <button type="button" data-q-toggle-req="${idx}" class="w-10 h-5 rounded-full transition relative ${q.required ? "bg-ink" : "bg-hairline"}">
+                  <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${q.required ? "translate-x-5" : ""}"></span>
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    // Admin Sub-tab 2: Responses Analytics
+    function renderAdminResponsesTab() {
+      const selectedForm = state.forms.find(f => f.id === state.selectedAnalyticsFormId) || state.forms[0];
+      if (!selectedForm) {
+        return `<div class="bg-surface border border-hairline rounded-2xl p-12 text-center text-sm text-muted">${esc(t("noFormsTitle"))}</div>`;
+      }
+      state.selectedAnalyticsFormId = selectedForm.id;
+      const formResps = getFormResponses(selectedForm.id);
+      const ddOpen = state.openDropdownId === "analytics-form-dd";
+
+      return `
+        <div class="space-y-6">
+          <!-- Form Selector & Stats -->
+          <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="relative w-full sm:w-80" data-dropdown-container>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("selectFormToAnalyze"))}</div>
+              <button type="button" data-toggle-dropdown="analytics-form-dd" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-hairline bg-canvas text-sm font-semibold text-ink">
+                <span class="truncate">${esc(selectedForm.title)}</span>
+                ${icon("chevronDown", "w-4 h-4 text-muted shrink-0")}
+              </button>
+              ${ddOpen ? `
+                <div class="absolute left-0 right-0 mt-1.5 rounded-xl bg-surface border border-hairline shadow-popover py-1 z-40 max-h-60 overflow-y-auto animate-scale-in">
+                  ${state.forms.map(f => `
+                    <button type="button" data-select-analytics-form="${esc(f.id)}" class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-canvas flex items-center justify-between ${f.id === selectedForm.id ? "text-cobalt" : "text-ink"}">
+                      <span class="truncate">${esc(f.title)}</span>
+                      <span class="font-mono text-muted ml-2">${getFormResponses(f.id).length}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-muted">${esc(t("totalResponses"))}</div>
+                <div class="text-2xl font-extrabold font-mono text-ink">${formResps.length}</div>
+              </div>
+              <button id="export-csv-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-ink/90 transition">
+                ${icon("download", "w-3.5 h-3.5")}
+                <span>${esc(t("exportCsv"))}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-views -->
+          <div class="flex items-center gap-2">
+            ${["summary", "individual", "table"].map(sub => `
+              <button data-analytics-sub="${sub}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${state.analyticsSubTab === sub ? "bg-ink text-white" : "bg-surface border border-hairline text-muted hover:text-ink"}">
+                ${esc(t("sub" + sub.charAt(0).toUpperCase() + sub.slice(1)))}
+              </button>
+            `).join("")}
+          </div>
+
+          ${formResps.length === 0 ? `
+            <div class="bg-surface border border-hairline rounded-2xl p-12 text-center text-sm text-muted">${esc(t("noResponsesYet"))}</div>
+          ` : (
+            state.analyticsSubTab === "summary" ? renderAnalyticsSummary(selectedForm, formResps)
+            : state.analyticsSubTab === "individual" ? renderAnalyticsIndividual(selectedForm, formResps)
+            : renderAnalyticsTable(selectedForm, formResps)
+          )}
+        </div>
+      `;
+    }
+
+    function renderAnalyticsSummary(form, resps) {
+      const questions = (form.questions || []).filter(q => q.type !== "section");
+      return `
+        <div class="space-y-4">
+          ${questions.map(q => {
+            const vals = resps.map(r => r.answers?.[q.id]).filter(v => v !== undefined && v !== null && v !== "");
+            let body = "";
+            if (["single", "multiple", "dropdown", "rating", "scale"].includes(q.type)) {
+              const counts = {};
+              vals.forEach(v => {
+                if (Array.isArray(v)) v.forEach(item => counts[item] = (counts[item] || 0) + 1);
+                else counts[v] = (counts[v] || 0) + 1;
+              });
+              const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+              body = entries.length === 0 ? `<p class="text-xs text-muted">—</p>` : `
+                <div class="space-y-2.5">
+                  ${entries.map(([label, count]) => {
+                    const pct = Math.round((count / resps.length) * 100);
+                    return `
+                      <div>
+                        <div class="flex items-center justify-between text-xs mb-1">
+                          <span class="font-medium text-ink">${esc(label)}</span>
+                          <span class="font-mono text-muted">${count} (${pct}%)</span>
+                        </div>
+                        <div class="h-2 w-full bg-canvas rounded-full overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${pct}%; background:${esc(form.accentColor || "#1C4ED8")}"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              `;
+            } else if (q.type === "number") {
+              const nums = vals.map(Number).filter(n => !isNaN(n));
+              if (nums.length === 0) body = `<p class="text-xs text-muted">—</p>`;
+              else {
+                const min = Math.min(...nums);
+                const max = Math.max(...nums);
+                const avg = (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2);
+                body = `
+                  <div class="grid grid-cols-3 gap-3">
+                    <div class="p-3 rounded-xl bg-canvas border border-hairline"><div class="text-[11px] text-muted">Min</div><div class="font-mono font-bold text-ink">${min}</div></div>
+                    <div class="p-3 rounded-xl bg-canvas border border-hairline"><div class="text-[11px] text-muted">Avg</div><div class="font-mono font-bold text-ink">${avg}</div></div>
+                    <div class="p-3 rounded-xl bg-canvas border border-hairline"><div class="text-[11px] text-muted">Max</div><div class="font-mono font-bold text-ink">${max}</div></div>
+                  </div>
+                `;
+              }
+            } else {
+              body = vals.length === 0 ? `<p class="text-xs text-muted">—</p>` : `
+                <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                  ${vals.slice(0, 15).map(v => `<div class="px-3 py-2 rounded-xl bg-canvas border border-hairline text-xs text-ink">${esc(v)}</div>`).join("")}
+                </div>
+              `;
+            }
+            return `
+              <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5">
+                <h3 class="text-sm font-bold text-ink mb-3">${esc(q.title)}</h3>
+                ${body}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderAnalyticsIndividual(form, resps) {
+      if (state.individualIndex >= resps.length) state.individualIndex = 0;
+      const r = resps[state.individualIndex];
+      const questions = (form.questions || []).filter(q => q.type !== "section");
+
+      return `
+        <div class="bg-surface border border-hairline rounded-2xl shadow-card p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-hairline">
+            <div class="flex items-center gap-2">
+              <button id="ind-prev" ${state.individualIndex === 0 ? "disabled" : ""} class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold disabled:opacity-40">←</button>
+              <span class="text-xs font-mono font-semibold text-ink">${state.individualIndex + 1} / ${resps.length}</span>
+              <button id="ind-next" ${state.individualIndex >= resps.length - 1 ? "disabled" : ""} class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold disabled:opacity-40">→</button>
+            </div>
+            <button data-del-resp="${esc(r.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition">
+              ${icon("trash", "w-3.5 h-3.5")} ${esc(t("deleteResponse"))}
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-canvas border border-hairline flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-ink">${esc(r.userRealName || "—")}</div>
+              <div class="text-xs font-mono text-muted">${esc(r.userEmail || "")}</div>
+            </div>
+            <div class="text-xs font-mono text-muted">${esc(formatTime(r.submittedAt))}</div>
+          </div>
+
+          <div class="space-y-3">
+            ${questions.map(q => {
+              const v = r.answers?.[q.id];
+              const display = Array.isArray(v) ? v.join(", ") : (v ?? "—");
+              return `
+                <div class="p-3.5 rounded-xl border border-hairline">
+                  <div class="text-xs font-semibold text-muted">${esc(q.title)}</div>
+                  <div class="mt-1 text-sm font-medium text-ink whitespace-pre-line">${esc(display)}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnalyticsTable(form, resps) {
+      const questions = (form.questions || []).filter(q => q.type !== "section");
+      return `
+        <div class="bg-surface border border-hairline rounded-2xl shadow-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-hairline bg-canvas text-muted uppercase tracking-wider">
+                <th class="p-3 font-bold whitespace-nowrap">Name</th>
+                <th class="p-3 font-bold whitespace-nowrap">Time</th>
+                ${questions.map(q => `<th class="p-3 font-bold whitespace-nowrap max-w-[200px] truncate">${esc(q.title)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-hairline">
+              ${resps.map(r => `
+                <tr class="hover:bg-canvas/50">
+                  <td class="p-3 font-semibold text-ink whitespace-nowrap">${esc(r.userRealName || r.userEmail)}</td>
+                  <td class="p-3 font-mono text-muted whitespace-nowrap">${esc(formatTime(r.submittedAt))}</td>
+                  ${questions.map(q => {
+                    const v = r.answers?.[q.id];
+                    const disp = Array.isArray(v) ? v.join(", ") : (v ?? "—");
+                    return `<td class="p-3 text-ink max-w-[220px] truncate">${esc(disp)}</td>`;
+                  }).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // Admin Sub-tab 3: Roles Manager
+    function renderAdminRolesTab() {
+      return `
+        <div>
+          <div class="flex justify-end mb-4">
+            <button id="open-create-role-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition">
+              ${icon("plus", "w-4 h-4")}
+              <span>${esc(t("createRole"))}</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${state.roles.map(role => {
+              const locked = role.id === "user" || role.isSystemDefault;
+              return `
+                <div class="bg-surface border border-hairline rounded-2xl shadow-card p-5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-4 h-4 rounded-full shrink-0" style="background:${esc(role.color || "#334155")}"></span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-ink truncate">${esc(role.name)}</span>
+                        ${locked ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink text-white">${esc(t("systemLocked"))}</span>` : ""}
+                      </div>
+                      <div class="mt-0.5 text-xs text-muted">
+                        ${role.password ? esc(t("protectedBadge")) : esc(t("openRoleBadge"))}
+                      </div>
+                    </div>
+                  </div>
+
+                  ${!locked ? `
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button data-edit-role="${esc(role.id)}" class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas">${esc(t("editForm"))}</button>
+                      <button data-del-role="${esc(role.id)}" class="p-1.5 rounded-xl border border-hairline text-muted hover:text-rose-600">${icon("trash", "w-4 h-4")}</button>
+                    </div>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // Admin Sub-tab 4: Users & Ban Control
+    function renderAdminUsersTab() {
+      const q = state.userSearch.trim().toLowerCase();
+      const users = state.allUsers.filter(u => {
+        if (!q) return true;
+        return (u.realName || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="space-y-4">
+          <div class="relative max-w-sm">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${icon("search", "w-4 h-4")}</span>
+            <input id="admin-user-search" type="text" value="${esc(state.userSearch)}" placeholder="${esc(t("searchUsers"))}"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-hairline bg-surface text-sm text-ink focus-ring" />
+          </div>
+
+          <div class="space-y-2.5">
+            ${users.map(u => {
+              const roles = u.roles || ["user"];
+              return `
+                <div class="bg-surface border border-hairline rounded-2xl shadow-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-ink">${esc(u.realName || "Unnamed")}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.banned ? "bg-rose-50 text-rose-700 border border-rose-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}">
+                        ${u.banned ? esc(t("bannedBadge")) : esc(t("activeBadge"))}
+                      </span>
+                    </div>
+                    <div class="text-xs font-mono text-muted truncate">${esc(u.email)}</div>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      ${roles.map(rId => {
+                        const r = getRoleById(rId);
+                        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-canvas border border-hairline text-[11px] font-semibold text-ink"><span class="w-2 h-2 rounded-full" style="background:${esc(r.color || "#334155")}"></span>${esc(r.name)}</span>`;
+                      }).join("")}
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button data-manage-user-roles="${esc(u.uid)}" class="px-3 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-canvas transition">
+                      ${esc(t("manageRoles"))}
+                    </button>
+                    <button data-toggle-ban="${esc(u.uid)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${u.banned ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-rose-600 text-white hover:bg-rose-700"}">
+                      ${u.banned ? esc(t("unbanUser")) : esc(t("banUser"))}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. MAIN RENDER & EVENT BINDING
+    // =========================================================================
+    function render() {
+      const root = document.getElementById("app");
+      if (!state.authReady) return;
+
+      if (!state.firebaseUser) {
+        root.innerHTML = renderLoginScreen();
+      } else if (!state.userProfile) {
+        return; // Wait for profile snapshot
+      } else if (state.userProfile.banned) {
+        root.innerHTML = renderBannedScreen();
+      } else if (!state.userProfile.realName) {
+        root.innerHTML = renderOnboardingScreen();
+      } else {
+        root.innerHTML = renderMainShell();
+      }
+
+      bindEvents();
+    }
+
+    // Global click outside to close custom dropdowns
+    document.addEventListener("click", (e) => {
+      if (state.openDropdownId && !e.target.closest("[data-dropdown-container]")) {
+        state.openDropdownId = null;
+        render();
+      }
+    });
+
+    function bindEvents() {
+      // Dropdown toggles
+      document.querySelectorAll("[data-toggle-dropdown]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute("data-toggle-dropdown");
+          state.openDropdownId = state.openDropdownId === id ? null : id;
+          render();
+        };
+      });
+
+      // Language selection
+      document.querySelectorAll("[data-set-lang]").forEach(btn => {
+        btn.onclick = () => setLanguage(btn.getAttribute("data-set-lang"));
+      });
+
+      // Login
+      const loginBtn = document.getElementById("google-login-btn");
+      if (loginBtn) loginBtn.onclick = handleGoogleLogin;
+
+      // Sign out buttons
+      ["banned-signout-btn", "onboard-signout", "sidebar-signout"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = handleSignOut;
+      });
+
+      // Mobile menu
+      const openMob = document.getElementById("open-mobile-menu");
+      if (openMob) openMob.onclick = () => { state.mobileMenuOpen = true; render(); };
+      const closeMob = document.getElementById("close-mobile-menu");
+      if (closeMob) closeMob.onclick = () => { state.mobileMenuOpen = false; render(); };
+      const mobBg = document.getElementById("mobile-backdrop");
+      if (mobBg) mobBg.onclick = () => { state.mobileMenuOpen = false; render(); };
+
+      // Onboarding events
+      const obName = document.getElementById("onboard-realname");
+      if (obName) obName.oninput = (e) => { state.onboardingRealName = e.target.value; };
+
+      document.querySelectorAll("[data-onboard-toggle-role]").forEach(btn => {
+        btn.onclick = () => {
+          const rId = btn.getAttribute("data-onboard-toggle-role");
+          const role = getRoleById(rId);
+          if (state.onboardingRoles.includes(rId)) {
+            state.onboardingRoles = state.onboardingRoles.filter(id => id !== rId);
+            state.onboardingPasswordRole = null;
+          } else if (role.password) {
+            state.onboardingPasswordRole = role;
+          } else {
+            state.onboardingRoles.push(rId);
+          }
+          render();
+        };
+      });
+
+      const obVerify = document.getElementById("onboard-role-pw-verify");
+      if (obVerify) {
+        obVerify.onclick = () => {
+          const pw = document.getElementById("onboard-role-pw").value;
+          if (pw === state.onboardingPasswordRole.password) {
+            state.onboardingRoles.push(state.onboardingPasswordRole.id);
+            state.onboardingPasswordRole = null;
+            showToast(t("roleEquipped"), "success");
+            render();
+          } else {
+            showToast(t("incorrectPassword"), "error");
+          }
+        };
+      }
+
+      const obSave = document.getElementById("onboard-save-btn");
+      if (obSave) {
+        obSave.onclick = async () => {
+          const name = state.onboardingRealName.trim();
+          if (!name) { showToast(t("realNameRequired"), "error"); return; }
+          const finalRoles = Array.from(new Set(["user", ...state.onboardingRoles]));
+          await updateDoc(doc(db, "users", state.firebaseUser.uid), {
+            realName: name,
+            roles: finalRoles,
+            language: state.lang,
+            updatedAt: serverTimestamp()
+          });
+          showToast(t("saveProfile"), "success");
+        };
+      }
+
+      // Sidebar Nav
+      document.querySelectorAll("[data-nav-tab]").forEach(btn => {
+        btn.onclick = () => {
+          state.activeTab = btn.getAttribute("data-nav-tab");
+          state.mobileMenuOpen = false;
+          state.activeFormId = null;
+          state.editingForm = null;
+          render();
+        };
+      });
+
+      // Forms Search
+      const fSearch = document.getElementById("forms-search-input");
+      if (fSearch) {
+        fSearch.oninput = (e) => {
+          state.formSearch = e.target.value;
+          render();
+          const el = document.getElementById("forms-search-input");
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        };
+      }
+
+      // Open Form
+      document.querySelectorAll("[data-open-form]").forEach(btn => {
+        btn.onclick = () => {
+          const form = state.forms.find(f => f.id === btn.getAttribute("data-open-form"));
+          if (!form) return;
+          if (form.status === "closed") { showToast(t("formClosedMsg"), "warning"); return; }
+          if (!form.allowMultipleResponses && hasUserSubmittedForm(form.id)) {
+            showToast(t("alreadySubmittedMsg"), "info"); return;
+          }
+          if (form.password) {
+            openModal(`
+              <div class="p-6">
+                <h3 class="text-lg font-bold text-ink">${esc(t("unlockFormTitle"))}</h3>
+                <p class="mt-1 text-sm text-muted">${esc(t("unlockFormDesc"))}</p>
+                <input id="form-unlock-pw" type="password" class="mt-4 w-full px-4 py-2.5 rounded-xl border border-hairline text-sm font-mono focus-ring" />
+                <div class="mt-5 flex justify-end gap-2">
+                  <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+                  <button id="form-unlock-ok" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold">${esc(t("unlockBtn"))}</button>
+                </div>
+              </div>
+            `);
+            document.getElementById("form-unlock-ok").onclick = () => {
+              const pw = document.getElementById("form-unlock-pw").value;
+              if (pw === form.password) {
+                closeModal();
+                state.activeFormId = form.id;
+                state.formAnswers = {};
+                state.formSubmittedSuccess = false;
+                render();
+              } else {
+                showToast(t("incorrectPassword"), "error");
+              }
+            };
+          } else {
+            state.activeFormId = form.id;
+            state.formAnswers = {};
+            state.formSubmittedSuccess = false;
+            render();
+          }
+        };
+      });
+
+      // Responder events
+      const respBack = document.getElementById("responder-back-btn");
+      if (respBack) respBack.onclick = () => { state.activeFormId = null; state.formSubmittedSuccess = false; render(); };
+
+      const respAnother = document.getElementById("responder-another-btn");
+      if (respAnother) respAnother.onclick = () => { state.formAnswers = {}; state.formSubmittedSuccess = false; render(); };
+
+      document.querySelectorAll("[data-ans-input]").forEach(el => {
+        el.oninput = (e) => { state.formAnswers[el.getAttribute("data-ans-input")] = e.target.value; };
+      });
+      document.querySelectorAll("[data-ans-single]").forEach(btn => {
+        btn.onclick = () => {
+          state.formAnswers[btn.getAttribute("data-ans-single")] = btn.getAttribute("data-val");
+          render();
+        };
+      });
+      document.querySelectorAll("[data-ans-multi]").forEach(btn => {
+        btn.onclick = () => {
+          const qId = btn.getAttribute("data-ans-multi");
+          const val = btn.getAttribute("data-val");
+          const cur = Array.isArray(state.formAnswers[qId]) ? [...state.formAnswers[qId]] : [];
+          const idx = cur.indexOf(val);
+          if (idx >= 0) cur.splice(idx, 1); else cur.push(val);
+          state.formAnswers[qId] = cur;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-ans-dropdown]").forEach(btn => {
+        btn.onclick = () => {
+          state.formAnswers[btn.getAttribute("data-ans-dropdown")] = btn.getAttribute("data-val");
+          state.openDropdownId = null;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-num-step]").forEach(btn => {
+        btn.onclick = () => {
+          const qId = btn.getAttribute("data-num-step");
+          const dir = Number(btn.getAttribute("data-dir"));
+          const form = state.forms.find(f => f.id === state.activeFormId);
+          const q = (form?.questions || []).find(x => x.id === qId) || {};
+          const step = Number(q.step || 1);
+          const cur = state.formAnswers[qId] !== undefined && state.formAnswers[qId] !== "" ? Number(state.formAnswers[qId]) : Number(q.min ?? 0);
+          let next = cur + dir * step;
+          if (q.min !== undefined && q.min !== "" && next < Number(q.min)) next = Number(q.min);
+          if (q.max !== undefined && q.max !== "" && next > Number(q.max)) next = Number(q.max);
+          state.formAnswers[qId] = next;
+          render();
+        };
+      });
+
+      const respSubmit = document.getElementById("responder-submit-btn");
+      if (respSubmit) {
+        respSubmit.onclick = async () => {
+          const form = state.forms.find(f => f.id === state.activeFormId);
+          if (!form) return;
+          for (const q of (form.questions || [])) {
+            if (q.type === "section") continue;
+            const v = state.formAnswers[q.id];
+            const empty = Array.isArray(v) ? v.length === 0 : (v === undefined || v === null || String(v).trim() === "");
+            if (q.required && empty) { showToast(t("missingRequired"), "error"); return; }
+            if (q.type === "url" && !empty && !/^https?:\/\/.+/i.test(String(v).trim())) {
+              showToast(t("invalidUrl"), "error"); return;
+            }
+          }
+          state.formSubmitting = true;
+          render();
+          try {
+            await addDoc(collection(db, "responses"), {
+              formId: form.id,
+              userId: state.userProfile.uid,
+              userRealName: state.userProfile.realName,
+              userEmail: state.userProfile.email,
+              userRoles: state.userProfile.roles || ["user"],
+              answers: state.formAnswers,
+              submittedAt: serverTimestamp()
+            });
+            state.formSubmittedSuccess = true;
+          } catch (err) {
+            showToast(err.message || "Error submitting", "error");
+          } finally {
+            state.formSubmitting = false;
+            render();
+          }
+        };
+      }
+
+      // Profile Role Toggle
+      document.querySelectorAll("[data-profile-toggle-role]").forEach(btn => {
+        btn.onclick = async () => {
+          const rId = btn.getAttribute("data-profile-toggle-role");
+          const role = getRoleById(rId);
+          const cur = state.userProfile.roles || ["user"];
+          if (cur.includes(rId)) {
+            const next = cur.filter(id => id !== rId);
+            await updateDoc(doc(db, "users", state.firebaseUser.uid), { roles: next, updatedAt: serverTimestamp() });
+            showToast(t("roleUnequipped"), "info");
+          } else if (role.password) {
+            openModal(`
+              <div class="p-6">
+                <h3 class="text-lg font-bold text-ink">${esc(role.name)}</h3>
+                <p class="mt-1 text-sm text-muted">${esc(t("rolePasswordPrompt"))}</p>
+                <input id="prof-role-pw" type="password" class="mt-4 w-full px-4 py-2.5 rounded-xl border border-hairline text-sm font-mono focus-ring" />
+                <div class="mt-5 flex justify-end gap-2">
+                  <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+                  <button id="prof-role-ok" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold">${esc(t("verifyAndEquip"))}</button>
+                </div>
+              </div>
+            `);
+            document.getElementById("prof-role-ok").onclick = async () => {
+              if (document.getElementById("prof-role-pw").value === role.password) {
+                closeModal();
+                await updateDoc(doc(db, "users", state.firebaseUser.uid), { roles: [...cur, rId], updatedAt: serverTimestamp() });
+                showToast(t("roleEquipped"), "success");
+              } else {
+                showToast(t("incorrectPassword"), "error");
+              }
+            };
+          } else {
+            await updateDoc(doc(db, "users", state.firebaseUser.uid), { roles: [...cur, rId], updatedAt: serverTimestamp() });
+            showToast(t("roleEquipped"), "success");
+          }
+        };
+      });
+
+      // Admin Unlock
+      const unlockForm = document.getElementById("admin-unlock-form");
+      if (unlockForm) {
+        unlockForm.onsubmit = (e) => {
+          e.preventDefault();
+          const pw = document.getElementById("admin-pw-input").value;
+          if (pw === ADMIN_PASSWORD) {
+            state.adminUnlocked = true;
+            sessionStorage.setItem("iforms_admin_unlocked", "1");
+            render();
+          } else {
+            showToast(t("incorrectPassword"), "error");
+          }
+        };
+      }
+      const toggleAdminPw = document.getElementById("toggle-admin-pw");
+      if (toggleAdminPw) {
+        toggleAdminPw.onclick = () => {
+          const inp = document.getElementById("admin-pw-input");
+          inp.type = inp.type === "password" ? "text" : "password";
+        };
+      }
+
+      const lockAdmin = document.getElementById("lock-admin-btn");
+      if (lockAdmin) {
+        lockAdmin.onclick = () => {
+          state.adminUnlocked = false;
+          sessionStorage.removeItem("iforms_admin_unlocked");
+          render();
+        };
+      }
+
+      // Admin Sub-tabs
+      document.querySelectorAll("[data-admin-subtab]").forEach(btn => {
+        btn.onclick = () => { state.adminSubTab = btn.getAttribute("data-admin-subtab"); render(); };
+      });
+
+      // Admin Forms Actions
+      const createFormBtn = document.getElementById("create-new-form-btn");
+      if (createFormBtn) {
+        createFormBtn.onclick = () => {
+          state.editingForm = {
+            id: null,
+            title: "Untitled Form",
+            description: "",
+            accentColor: "#141417",
+            password: "",
+            status: "open",
+            allowedUsers: [],
+            allowedRoles: [],
+            allowMultipleResponses: true,
+            questions: [
+              { id: uid("q"), type: "short", title: "Your Answer", description: "", required: true }
+            ]
+          };
+          render();
+        };
+      }
+
+      document.querySelectorAll("[data-edit-form]").forEach(btn => {
+        btn.onclick = () => {
+          const f = state.forms.find(x => x.id === btn.getAttribute("data-edit-form"));
+          if (f) { state.editingForm = JSON.parse(JSON.stringify(f)); render(); }
+        };
+      });
+
+      document.querySelectorAll("[data-toggle-form-status]").forEach(btn => {
+        btn.onclick = async () => {
+          const f = state.forms.find(x => x.id === btn.getAttribute("data-toggle-form-status"));
+          if (!f) return;
+          const next = f.status === "closed" ? "open" : "closed";
+          await updateDoc(doc(db, "forms", f.id), { status: next, updatedAt: serverTimestamp() });
+        };
+      });
+
+      document.querySelectorAll("[data-dup-form]").forEach(btn => {
+        btn.onclick = async () => {
+          const f = state.forms.find(x => x.id === btn.getAttribute("data-dup-form"));
+          if (!f) return;
+          const copy = JSON.parse(JSON.stringify(f));
+          delete copy.id;
+          copy.title = `${copy.title} (Copy)`;
+          copy.createdAt = serverTimestamp();
+          copy.updatedAt = serverTimestamp();
+          await addDoc(collection(db, "forms"), copy);
+          showToast(t("duplicateForm"), "success");
+        };
+      });
+
+      document.querySelectorAll("[data-del-form]").forEach(btn => {
+        btn.onclick = () => {
+          const fId = btn.getAttribute("data-del-form");
+          showConfirmModal({
+            title: t("confirmDelete"),
+            message: "Delete this form permanently?",
+            danger: true,
+            onConfirm: async () => {
+              await deleteDoc(doc(db, "forms", fId));
+              showToast(t("deleteForm"), "info");
+            }
+          });
+        };
+      });
+
+      // Builder Events
+      if (state.editingForm) {
+        const f = state.editingForm;
+        document.getElementById("builder-cancel-btn").onclick = () => { state.editingForm = null; render(); };
+        document.getElementById("b-title").oninput = (e) => { f.title = e.target.value; };
+        document.getElementById("b-desc").oninput = (e) => { f.description = e.target.value; };
+        document.getElementById("b-password").oninput = (e) => { f.password = e.target.value; };
+        document.getElementById("b-toggle-status").onclick = () => { f.status = f.status === "closed" ? "open" : "closed"; render(); };
+        document.getElementById("b-toggle-multiple").onclick = () => { f.allowMultipleResponses = !f.allowMultipleResponses; render(); };
+
+        document.querySelectorAll("[data-b-color]").forEach(btn => {
+          btn.onclick = () => { f.accentColor = btn.getAttribute("data-b-color"); render(); };
+        });
+        document.querySelectorAll("[data-b-toggle-role]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-b-toggle-role");
+            f.allowedRoles = f.allowedRoles || [];
+            const i = f.allowedRoles.indexOf(id);
+            if (i >= 0) f.allowedRoles.splice(i, 1); else f.allowedRoles.push(id);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-b-toggle-user]").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-b-toggle-user");
+            f.allowedUsers = f.allowedUsers || [];
+            const i = f.allowedUsers.indexOf(id);
+            if (i >= 0) f.allowedUsers.splice(i, 1); else f.allowedUsers.push(id);
+            render();
+          };
+        });
+
+        document.querySelectorAll("[data-b-add-q]").forEach(btn => {
+          btn.onclick = () => {
+            const type = btn.getAttribute("data-b-add-q");
+            const newQ = { id: uid("q"), type, title: t("qt_" + type), description: "", required: false };
+            if (["single", "multiple", "dropdown"].includes(type)) newQ.options = ["Option 1", "Option 2"];
+            if (type === "scale") { newQ.min = 1; newQ.max = 5; newQ.lowLabel = ""; newQ.highLabel = ""; }
+            if (type === "number") { newQ.min = 0; newQ.max = 100; newQ.step = 1; }
+            f.questions.push(newQ);
+            state.openDropdownId = null;
+            render();
+          };
+        });
+
+        document.querySelectorAll("[data-q-field]").forEach(inp => {
+          inp.oninput = (e) => {
+            const idx = Number(inp.getAttribute("data-q-idx"));
+            f.questions[idx][inp.getAttribute("data-q-field")] = e.target.value;
+          };
+        });
+        document.querySelectorAll("[data-q-opt]").forEach(inp => {
+          inp.oninput = (e) => {
+            f.questions[Number(inp.getAttribute("data-q-opt"))].options[Number(inp.getAttribute("data-opt-idx"))] = e.target.value;
+          };
+        });
+        document.querySelectorAll("[data-q-add-opt]").forEach(btn => {
+          btn.onclick = () => {
+            const q = f.questions[Number(btn.getAttribute("data-q-add-opt"))];
+            q.options.push(`Option ${q.options.length + 1}`);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-q-del-opt]").forEach(btn => {
+          btn.onclick = () => {
+            const q = f.questions[Number(btn.getAttribute("data-q-del-opt"))];
+            q.options.splice(Number(btn.getAttribute("data-opt-idx")), 1);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-q-move]").forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.getAttribute("data-q-move"));
+            const dir = Number(btn.getAttribute("data-dir"));
+            const target = idx + dir;
+            if (target < 0 || target >= f.questions.length) return;
+            [f.questions[idx], f.questions[target]] = [f.questions[target], f.questions[idx]];
+            render();
+          };
+        });
+        document.querySelectorAll("[data-q-dup]").forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.getAttribute("data-q-dup"));
+            const copy = JSON.parse(JSON.stringify(f.questions[idx]));
+            copy.id = uid("q");
+            f.questions.splice(idx + 1, 0, copy);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-q-del]").forEach(btn => {
+          btn.onclick = () => {
+            f.questions.splice(Number(btn.getAttribute("data-q-del")), 1);
+            render();
+          };
+        });
+        document.querySelectorAll("[data-q-toggle-req]").forEach(btn => {
+          btn.onclick = () => {
+            const q = f.questions[Number(btn.getAttribute("data-q-toggle-req"))];
+            q.required = !q.required;
+            render();
+          };
+        });
+
+        document.getElementById("builder-preview-btn").onclick = () => {
+          openModal(`
+            <div class="p-6 max-h-[85vh] overflow-y-auto">
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-xs font-bold uppercase tracking-wider text-muted">${esc(t("previewForm"))}</span>
+                <button onclick="document.getElementById('modal-root').innerHTML=''" class="p-1 rounded-lg hover:bg-canvas">${icon("x", "w-4 h-4")}</button>
+              </div>
+              <div class="h-1.5 w-full rounded-full mb-4" style="background:${esc(f.accentColor)}"></div>
+              <h2 class="text-xl font-extrabold text-ink">${esc(f.title)}</h2>
+              <p class="mt-1 text-sm text-muted mb-6">${esc(f.description || "")}</p>
+              <div class="space-y-4">
+                ${f.questions.map(q => renderResponderQuestion(q, f.accentColor)).join("")}
+              </div>
+            </div>
+          `, { maxWidth: "max-w-2xl" });
+        };
+
+        document.getElementById("builder-save-btn").onclick = async () => {
+          if (!f.title.trim()) { showToast("Title is required", "error"); return; }
+          const payload = {
+            title: f.title.trim(),
+            description: f.description || "",
+            accentColor: f.accentColor || "#141417",
+            password: f.password || "",
+            status: f.status || "open",
+            allowedUsers: f.allowedUsers || [],
+            allowedRoles: f.allowedRoles || [],
+            allowMultipleResponses: !!f.allowMultipleResponses,
+            questions: f.questions || [],
+            updatedAt: serverTimestamp()
+          };
+          if (f.id) {
+            await updateDoc(doc(db, "forms", f.id), payload);
+          } else {
+            payload.createdBy = state.userProfile.uid;
+            payload.createdAt = serverTimestamp();
+            await addDoc(collection(db, "forms"), payload);
+          }
+          state.editingForm = null;
+          showToast(t("saveForm"), "success");
+          render();
+        };
+      }
+
+      // Analytics Events
+      document.querySelectorAll("[data-select-analytics-form]").forEach(btn => {
+        btn.onclick = () => {
+          state.selectedAnalyticsFormId = btn.getAttribute("data-select-analytics-form");
+          state.openDropdownId = null;
+          state.individualIndex = 0;
+          render();
+        };
+      });
+      document.querySelectorAll("[data-analytics-sub]").forEach(btn => {
+        btn.onclick = () => { state.analyticsSubTab = btn.getAttribute("data-analytics-sub"); render(); };
+      });
+      const indPrev = document.getElementById("ind-prev");
+      if (indPrev) indPrev.onclick = () => { state.individualIndex = Math.max(0, state.individualIndex - 1); render(); };
+      const indNext = document.getElementById("ind-next");
+      if (indNext) indNext.onclick = () => { state.individualIndex++; render(); };
+
+      document.querySelectorAll("[data-del-resp]").forEach(btn => {
+        btn.onclick = () => {
+          const rId = btn.getAttribute("data-del-resp");
+          showConfirmModal({
+            title: t("confirmDelete"),
+            message: "Delete this response permanently?",
+            danger: true,
+            onConfirm: async () => {
+              await deleteDoc(doc(db, "responses", rId));
+              showToast(t("deleteResponse"), "info");
+            }
+          });
+        };
+      });
+
+      const exportBtn = document.getElementById("export-csv-btn");
+      if (exportBtn) {
+        exportBtn.onclick = () => {
+          const form = state.forms.find(f => f.id === state.selectedAnalyticsFormId);
+          if (!form) return;
+          const resps = getFormResponses(form.id);
+          const qs = (form.questions || []).filter(q => q.type !== "section");
+          const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+          const headers = ["Real Name", "Email", "Submitted At", ...qs.map(q => q.title)];
+          const rows = resps.map(r => [
+            r.userRealName || "",
+            r.userEmail || "",
+            formatTime(r.submittedAt),
+            ...qs.map(q => {
+              const v = r.answers?.[q.id];
+              return Array.isArray(v) ? v.join("; ") : (v ?? "");
+            })
+          ]);
+          const csv = "\uFEFF" + [headers, ...rows].map(row => row.map(csvEsc).join(",")).join("\n");
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${form.title.replace(/[^a-z0-9\u4e00-\u9fff]/gi, "_")}_responses.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+      }
+
+      // Roles Manager Events
+      const createRoleBtn = document.getElementById("open-create-role-btn");
+      if (createRoleBtn) createRoleBtn.onclick = () => openRoleEditorModal(null);
+
+      document.querySelectorAll("[data-edit-role]").forEach(btn => {
+        btn.onclick = () => {
+          const r = getRoleById(btn.getAttribute("data-edit-role"));
+          if (r && r.id !== "user") openRoleEditorModal(r);
+        };
+      });
+
+      document.querySelectorAll("[data-del-role]").forEach(btn => {
+        btn.onclick = () => {
+          const rId = btn.getAttribute("data-del-role");
+          if (rId === "user") return;
+          showConfirmModal({
+            title: t("confirmDelete"),
+            message: "Delete this role?",
+            danger: true,
+            onConfirm: async () => {
+              await deleteDoc(doc(db, "roles", rId));
+              showToast("Role deleted", "info");
+            }
+          });
+        };
+      });
+
+      // Users & Bans Events
+      const uSearch = document.getElementById("admin-user-search");
+      if (uSearch) {
+        uSearch.oninput = (e) => {
+          state.userSearch = e.target.value;
+          render();
+          const el = document.getElementById("admin-user-search");
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        };
+      }
+
+      document.querySelectorAll("[data-manage-user-roles]").forEach(btn => {
+        btn.onclick = () => {
+          const target = state.allUsers.find(u => u.uid === btn.getAttribute("data-manage-user-roles"));
+          if (!target) return;
+          let selected = new Set(["user", ...(target.roles || [])]);
+          const renderModal = () => {
+            openModal(`
+              <div class="p-6">
+                <h3 class="text-lg font-bold text-ink">${esc(target.realName || target.email)}</h3>
+                <p class="text-xs text-muted mt-1">${esc(t("baseRoleNote"))}</p>
+                <div class="mt-4 space-y-2 max-h-60 overflow-y-auto">
+                  ${state.roles.map(r => {
+                    const locked = r.id === "user";
+                    const has = selected.has(r.id);
+                    return `
+                      <button type="button" data-um-role="${esc(r.id)}" ${locked ? "disabled" : ""} class="w-full flex items-center justify-between p-3 rounded-xl border ${has ? "border-ink bg-canvas" : "border-hairline"} disabled:opacity-70">
+                        <span class="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <span class="w-3 h-3 rounded-full" style="background:${esc(r.color || "#334155")}"></span>
+                          ${esc(r.name)}
+                        </span>
+                        ${locked ? `<span class="text-[10px] font-bold text-muted">${esc(t("systemLocked"))}</span>` : (has ? icon("check", "w-4 h-4 text-ink") : "")}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+                <div class="mt-6 flex justify-end gap-2">
+                  <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+                  <button id="um-save-roles" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold">${esc(t("save"))}</button>
+                </div>
+              </div>
+            `);
+            document.querySelectorAll("[data-um-role]").forEach(b => {
+              b.onclick = () => {
+                const id = b.getAttribute("data-um-role");
+                if (id === "user") return;
+                if (selected.has(id)) selected.delete(id); else selected.add(id);
+                renderModal();
+              };
+            });
+            document.getElementById("um-save-roles").onclick = async () => {
+              await updateDoc(doc(db, "users", target.uid), { roles: Array.from(selected), updatedAt: serverTimestamp() });
+              closeModal();
+              showToast(t("save"), "success");
+            };
+          };
+          renderModal();
+        };
+      });
+
+      document.querySelectorAll("[data-toggle-ban]").forEach(btn => {
+        btn.onclick = async () => {
+          const target = state.allUsers.find(u => u.uid === btn.getAttribute("data-toggle-ban"));
+          if (!target) return;
+          if (target.banned) {
+            await updateDoc(doc(db, "users", target.uid), { banned: false, banReason: "", updatedAt: serverTimestamp() });
+            showToast(t("unbanUser"), "success");
+          } else {
+            openModal(`
+              <div class="p-6">
+                <h3 class="text-lg font-bold text-ink">${esc(t("banModalTitle"))}</h3>
+                <p class="mt-1 text-xs text-muted">${esc(target.realName || target.email)}</p>
+                <textarea id="ban-reason-inp" rows="3" placeholder="${esc(t("banReasonPlaceholder"))}" class="mt-4 w-full px-3.5 py-2.5 rounded-xl border border-hairline text-sm focus-ring"></textarea>
+                <div class="mt-5 flex justify-end gap-2">
+                  <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+                  <button id="confirm-ban-btn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">${esc(t("confirmBan"))}</button>
+                </div>
+              </div>
+            `);
+            document.getElementById("confirm-ban-btn").onclick = async () => {
+              const reason = document.getElementById("ban-reason-inp").value.trim();
+              await updateDoc(doc(db, "users", target.uid), { banned: true, banReason: reason, updatedAt: serverTimestamp() });
+              closeModal();
+              showToast(t("banUser"), "info");
+            };
+          }
+        };
+      });
+    }
+
+    function openRoleEditorModal(existing) {
+      let color = existing?.color || "#1C4ED8";
+      const renderModal = () => {
+        openModal(`
+          <div class="p-6">
+            <h3 class="text-lg font-bold text-ink">${existing ? esc(t("editForm")) : esc(t("createRole"))}</h3>
+            <div class="mt-4 space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">${esc(t("roleNameLabel"))}</label>
+                <input id="re-name" type="text" value="${esc(existing?.name || "")}" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline text-sm font-semibold focus-ring" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-2">${esc(t("roleColorLabel"))}</label>
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${ACCENT_SWATCHES.map(c => `
+                    <button type="button" data-re-color="${c}" class="w-7 h-7 rounded-full border-2 ${color === c ? "border-ink scale-110" : "border-transparent"}" style="background:${c}"></button>
+                  `).join("")}
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">${esc(t("rolePasswordLabel"))}</label>
+                <p class="text-[11px] text-muted mb-1.5">${esc(t("rolePasswordHint"))}</p>
+                <input id="re-pw" type="text" value="${esc(existing?.password || "")}" class="w-full px-3.5 py-2 rounded-xl border border-hairline text-xs font-mono focus-ring" />
+              </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+              <button onclick="document.getElementById('modal-root').innerHTML=''" class="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold">${esc(t("cancel"))}</button>
+              <button id="re-save" class="px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold">${esc(t("save"))}</button>
+            </div>
+          </div>
+        `);
+        document.querySelectorAll("[data-re-color]").forEach(b => {
+          b.onclick = () => {
+            const nameVal = document.getElementById("re-name").value;
+            const pwVal = document.getElementById("re-pw").value;
+            color = b.getAttribute("data-re-color");
+            existing = { ...(existing || {}), name: nameVal, password: pwVal, color };
+            renderModal();
+          };
+        });
+        document.getElementById("re-save").onclick = async () => {
+          const name = document.getElementById("re-name").value.trim();
+          const password = document.getElementById("re-pw").value.trim();
+          if (!name) { showToast("Role name required", "error"); return; }
+          if (existing && existing.id) {
+            await updateDoc(doc(db, "roles", existing.id), { name, color, password });
+          } else {
+            const newId = uid("role");
+            await setDoc(doc(db, "roles", newId), {
+              id: newId, name, color, password, isSystemDefault: false, createdAt: serverTimestamp()
+            });
+          }
+          closeModal();
+          showToast(t("save"), "success");
+        };
+      };
+      renderModal();
+    }
+  </script>
+</body>
+</html>
